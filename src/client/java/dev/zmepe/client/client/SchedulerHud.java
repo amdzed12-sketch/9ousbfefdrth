@@ -43,7 +43,7 @@ final class SchedulerHud extends HudModule {
     }
 
     private List<ZmepeModule> visibleModules() {
-        return modules.all().stream().filter(m -> m.isEnabled() || elapsed(m) > 0).toList();
+        return modules.all().stream().filter(m -> !m.id().equals("scheduler_hud") && (m.isEnabled() || elapsed(m) > 0)).toList();
     }
 
     @Override
@@ -72,8 +72,7 @@ final class SchedulerHud extends HudModule {
             return;
         }
         for (ZmepeModule module : visible) {
-            String status = module.isEnabled() ? "RUNNING" : "STOPPED";
-            String line = module.name() + "  " + format(elapsed(module));
+            String line = module.name() + "  " + format(elapsed(module)) + (module.isEnabled() ? "  ON" : "  off");
             g.text(font, line, x + 6, rowY, module.isEnabled() ? Theme.TEXT : Theme.TEXT_DIM, false);
             rowY += 12;
         }
