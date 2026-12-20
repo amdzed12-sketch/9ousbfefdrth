@@ -5,6 +5,7 @@ import java.util.List;
 import dev.zmepe.client.Zmepeclient;
 import dev.zmepe.client.config.ConfigStore;
 import dev.zmepe.client.farming.FarmingServices;
+import dev.zmepe.client.farming.SdsStaircaseMushroomMacro;
 import com.froggylord.musicoverlay.MusicOverlay;
 
 import dev.zmepe.client.config.ZmepeConfig;
@@ -31,6 +32,8 @@ public class ZmepeclientClient implements ClientModInitializer {
 		ModuleManager modules = new ModuleManager(Zmepeclient.LOGGER);
 
 		// Modules are registered here, one line per module, as they are built.
+		SdsStaircaseMushroomMacro sdsMushroom = new SdsStaircaseMushroomMacro();
+		modules.register(sdsMushroom);
 		StatsHud stats = new StatsHud();
 		InventoryHud inventory = new InventoryHud();
 		MusicOverlayHud musicOverlayHud = new MusicOverlayHud();
@@ -59,6 +62,7 @@ public class ZmepeclientClient implements ClientModInitializer {
 				minecraft.getWindow().getGuiScaledWidth(), minecraft.getWindow().getGuiScaledHeight());
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(stats::sample);
+		ClientTickEvents.END_CLIENT_TICK.register(sdsMushroom::tick);
 
 		ClientTickEvents.END_CLIENT_TICK.register(keys::tick);
 		ZmepeCommand.register(modules, hud, keys);
