@@ -65,7 +65,7 @@ public class ZmepeclientClient implements ClientModInitializer {
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(stats::sample);
 		ClientTickEvents.END_CLIENT_TICK.register(sdsMushroom::tick);
-		ClientTickEvents.END_CLIENT_TICK.register(scheduler::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(client -> scheduler.tick());
 		ClientTickEvents.END_CLIENT_TICK.register(LocalEventAlerts::tick);
 
 		ClientTickEvents.END_CLIENT_TICK.register(keys::tick);
