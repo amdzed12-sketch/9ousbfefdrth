@@ -42,6 +42,32 @@ public final class OverlayRenderer {
         draw(g, font, c, data, screenW, screenH, true);
     }
 
+    /** Draw the live overlay at coordinates supplied by the host HUD editor. */
+    public static void renderHud(GuiGraphicsExtractor g, Font font, int x, int y) {
+        OverlayConfig c = ConfigManager.get();
+        if (!c.enabled) return;
+        NowPlaying data = MusicOverlay.bridge().current();
+        if (!shouldShow(c, data)) return;
+        if (showsArt(c)) ART.sync(data);
+        else ART.clear();
+
+        var oldAnchor = c.anchor;
+        int oldX = c.offsetX, oldY = c.offsetY;
+        float oldScale = c.scale;
+        try {
+            c.anchor = com.froggylord.musicoverlay.config.Anchor.TOP_LEFT;
+            c.offsetX = x;
+            c.offsetY = y;
+            c.scale = 1.0f;
+            draw(g, font, c, data, 0, 0, true);
+        } finally {
+            c.anchor = oldAnchor;
+            c.offsetX = oldX;
+            c.offsetY = oldY;
+            c.scale = oldScale;
+        }
+    }
+
     /** Shared by the HUD and the reposition preview; {@code live} gates the show rules. */
     public static void draw(GuiGraphicsExtractor g, Font font, OverlayConfig c, NowPlaying data,
                             int screenW, int screenH, boolean live) {
