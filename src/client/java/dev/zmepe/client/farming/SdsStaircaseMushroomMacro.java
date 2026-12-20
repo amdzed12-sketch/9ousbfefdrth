@@ -80,7 +80,7 @@ public final class SdsStaircaseMushroomMacro extends ZmepeModule {
         }
 
         // Do not hold movement keys through menus, inventories, or chat.
-        if (mc.screen != null) {
+        if (mc.gui.screen() != null) {
             releaseMovement(mc);
             stationaryTicks = 0;
             updatePosition(player);
