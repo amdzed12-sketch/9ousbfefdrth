@@ -13,6 +13,25 @@ public final class FarmingDelayOptions {
 	public DelayRange rewarp = new DelayRange(500, 750);
 	public DelayRange postSwap = new DelayRange(150, 300);
 
+	public void sanitise() {
+		visitorDoubleClick = safe(visitorDoubleClick, 150, 350);
+		visitorAutoSell = safe(visitorAutoSell, 150, 300);
+		visitorNext = safe(visitorNext, 250, 750);
+		visitorRetry = safe(visitorRetry, 250, 750);
+		pestRestore = safe(pestRestore, 150, 250);
+		sprayonatorAction = safe(sprayonatorAction, 100, 200);
+		mousematAction = safe(mousematAction, 100, 200);
+		bazaarAction = safe(bazaarAction, 250, 750);
+		rewarp = safe(rewarp, 500, 750);
+		postSwap = safe(postSwap, 150, 300);
+	}
+
+	private static DelayRange safe(DelayRange value, int defaultLow, int defaultHigh) {
+		if (value == null) value = new DelayRange(defaultLow, defaultHigh);
+		value.sanitise(50, 1000);
+		return value;
+	}
+
 	public static final class DelayRange {
 		public int low;
 		public int high;
