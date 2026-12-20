@@ -11,7 +11,11 @@ abstract class HudModule extends ZmepeModule {
 	private final int defaultY;
 
 	protected HudModule(String id, String name, String description, int defaultX, int defaultY) {
-		super(id, ModuleCategory.MISC, name, description);
+		this(id, ModuleCategory.MISC, name, description, defaultX, defaultY);
+	}
+
+	protected HudModule(String id, ModuleCategory category, String name, String description, int defaultX, int defaultY) {
+		super(id, category, name, description);
 		this.defaultX = defaultX;
 		this.defaultY = defaultY;
 	}

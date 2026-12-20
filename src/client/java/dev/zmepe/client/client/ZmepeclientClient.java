@@ -6,7 +6,7 @@ import dev.zmepe.client.Zmepeclient;
 import dev.zmepe.client.config.ConfigStore;
 import dev.zmepe.client.farming.FarmingServices;
 import com.froggylord.musicoverlay.MusicOverlay;
-import dev.zmepe.client.visuals.MusicOverlayModule;
+
 import dev.zmepe.client.config.ZmepeConfig;
 import dev.zmepe.client.module.ModuleManager;
 import net.fabricmc.api.ClientModInitializer;
@@ -33,9 +33,9 @@ public class ZmepeclientClient implements ClientModInitializer {
 		// Modules are registered here, one line per module, as they are built.
 		StatsHud stats = new StatsHud();
 		InventoryHud inventory = new InventoryHud();
-		List<HudModule> hudModules = List.of(stats, inventory);
+		MusicOverlayHud musicOverlayHud = new MusicOverlayHud();
+		List<HudModule> hudModules = List.of(stats, inventory, musicOverlayHud);
 		hudModules.forEach(modules::register);
-		modules.register(new MusicOverlayModule());
 		config.modules.putIfAbsent("music_overlay", com.froggylord.musicoverlay.config.ConfigManager.get().enabled);
 
 		ModuleKeys keys = new ModuleKeys(modules);

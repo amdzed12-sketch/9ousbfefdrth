@@ -42,6 +42,52 @@ public final class OverlayRenderer {
         draw(g, font, c, data, screenW, screenH, true);
     }
 
+    /** Width occupied by the card/lyrics, used for hit-testing in the host HUD editor. */
+    public static int hudWidth(Font font) {
+        return boxWidth(ConfigManager.get());
+    }
+
+    /** Height occupied by the card and its lyrics panel, independent of lyrics placement. */
+    public static int hudHeight(Font font) {
+        OverlayConfig c = ConfigManager.get();
+        NowPlaying data = MusicOverlay.bridge().current();
+        int boxW = boxWidth(c);
+        int cardH = measure(font, c, data, boxW, new ArrayList<>(), new ArrayList<>());
+        if (!c.showLyrics || MusicOverlay.lyrics() == null || !MusicOverlay.lyrics().hasLyrics()) return cardH;
+        List<RenderLyric> window = MusicOverlay.lyrics().window(data.estimatedPositionMs() + c.lyricsOffsetMs, c.lyricsLines);
+        int rows = 0;
+        rows = window.size() * 2;
+        int lyricsH = PAD + rows * (font.lineHeight + 1) + PAD - 1;
+        return cardH + 4 + lyricsH;
+    }
+
+    /** Draw the live overlay at coordinates supplied by the host HUD editor. */
+    public static void renderHud(GuiGraphicsExtractor g, Font font, int x, int y) {
+        OverlayConfig c = ConfigManager.get();
+        if (!c.enabled) return;
+        NowPlaying data = MusicOverlay.bridge().current();
+        if (!shouldShow(c, data)) return;
+        if (showsArt(c)) ART.sync(data);
+        else ART.clear();
+
+        var oldAnchor = c.anchor;
+        int oldX = c.offsetX, oldY = c.offsetY;
+        float oldScale = c.scale;
+        try {
+            c.anchor = com.froggylord.musicoverlay.config.Anchor.TOP_LEFT;
+            c.offsetX = x;
+            c.offsetY = y + (c.lyricsPlacement == com.froggylord.musicoverlay.config.LyricsPlacement.ABOVE
+                    ? hudHeight(font) - measure(font, c, data, boxWidth(c), new ArrayList<>(), new ArrayList<>()) : 0);
+            c.scale = 1.0f;
+            draw(g, font, c, data, 0, 0, true);
+        } finally {
+            c.anchor = oldAnchor;
+            c.offsetX = oldX;
+            c.offsetY = oldY;
+            c.scale = oldScale;
+        }
+    }
+
     /** Shared by the HUD and the reposition preview; {@code live} gates the show rules. */
     public static void draw(GuiGraphicsExtractor g, Font font, OverlayConfig c, NowPlaying data,
                             int screenW, int screenH, boolean live) {
@@ -83,6 +129,9 @@ public final class OverlayRenderer {
         for (RenderLyric line : window) {
             List<String> wrapped = wrap(font, line.text(), textW, 2);
             if (wrapped.isEmpty()) wrapped.add("");
+            // Reserve two visual rows per timestamp. Without this, short and
+            // long lyric lines changed the panel height on every line transition.
+            while (wrapped.size() < 2) wrapped.add("");
             for (String r : wrapped) {
                 rows.add(r);
                 active.add(line.active());
