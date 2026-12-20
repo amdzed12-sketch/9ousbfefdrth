@@ -42,6 +42,25 @@ public final class OverlayRenderer {
         draw(g, font, c, data, screenW, screenH, true);
     }
 
+    /** Width occupied by the card/lyrics, used for hit-testing in the host HUD editor. */
+    public static int hudWidth(Font font) {
+        return boxWidth(ConfigManager.get());
+    }
+
+    /** Height occupied by the card and its lyrics panel, independent of lyrics placement. */
+    public static int hudHeight(Font font) {
+        OverlayConfig c = ConfigManager.get();
+        NowPlaying data = MusicOverlay.bridge().current();
+        int boxW = boxWidth(c);
+        int cardH = measure(font, c, data, boxW, new ArrayList<>(), new ArrayList<>());
+        if (!c.showLyrics || MusicOverlay.lyrics() == null || !MusicOverlay.lyrics().hasLyrics()) return cardH;
+        List<RenderLyric> window = MusicOverlay.lyrics().window(data.estimatedPositionMs() + c.lyricsOffsetMs, c.lyricsLines);
+        int rows = 0;
+        for (RenderLyric line : window) rows += Math.max(1, wrap(font, line.text(), boxW - PAD * 2, 2).size());
+        int lyricsH = PAD + rows * (font.lineHeight + 1) + PAD - 1;
+        return cardH + 4 + lyricsH;
+    }
+
     /** Draw the live overlay at coordinates supplied by the host HUD editor. */
     public static void renderHud(GuiGraphicsExtractor g, Font font, int x, int y) {
         OverlayConfig c = ConfigManager.get();
