@@ -12,15 +12,6 @@ public final class ZmepeConfig {
 	/** Module id to enabled. A missing id means off. */
 	public Map<String, Boolean> modules = new LinkedHashMap<>();
 
-	/** Options of the player_analyser module. */
-	public AnalyserOptions analyser = new AnalyserOptions();
-
-	/** Options of the Dirt Mine module. */
-	public DirtMineOptions dirtMine = new DirtMineOptions();
-
-	/** Old autopilot options, read once and converted. Null in new files. */
-	public AutopilotOptions autopilot;
-
 	/** Look of the in-game HUD. */
 	public HudStyleOptions hudStyle = new HudStyleOptions();
 
