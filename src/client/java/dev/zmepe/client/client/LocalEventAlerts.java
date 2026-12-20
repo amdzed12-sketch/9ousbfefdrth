@@ -11,6 +11,7 @@ final class LocalEventAlerts {
     private static double lastX, lastY, lastZ;
     private static float lastYaw, lastPitch;
     private static int lastSlot = -1;
+    private static Object lastSelectedItem;
     private static Object lastLevel;
     private static boolean primed;
 
@@ -42,8 +43,9 @@ final class LocalEventAlerts {
         }
 
         int slot = player.getInventory().getSelectedSlot();
-        if (slot != lastSlot) {
-            Chat.send(Component.literal("§b[zmepe] §fHotbar selection changed to slot " + (slot + 1) + "."));
+        Object selectedItem = player.getMainHandItem().getItem();
+        if (slot != lastSlot || selectedItem != lastSelectedItem) {
+            Chat.send(Component.literal("§b[zmepe] §fHotbar changed (selected slot " + (slot + 1) + ")."));
         }
         sample(player, mc.level);
     }
@@ -55,6 +57,7 @@ final class LocalEventAlerts {
         lastYaw = player.getYRot();
         lastPitch = player.getXRot();
         lastSlot = player.getInventory().getSelectedSlot();
+        lastSelectedItem = player.getMainHandItem().getItem();
         lastLevel = level;
         primed = true;
     }
