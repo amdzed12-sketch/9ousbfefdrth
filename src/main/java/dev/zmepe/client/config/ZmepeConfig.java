@@ -5,12 +5,15 @@ import java.util.Map;
 
 /** Data saved in config/zmepeclient.json. Module options will be added per module as they are specified. */
 public final class ZmepeConfig {
-	public static final int CURRENT_VERSION = 1;
+	public static final int CURRENT_VERSION = 2;
 
 	public int version = CURRENT_VERSION;
 
 	/** Module id to enabled. A missing id means off. */
 	public Map<String, Boolean> modules = new LinkedHashMap<>();
+
+	/** Randomized delay ranges used by farming helpers. */
+	public FarmingDelayOptions farmingDelays = new FarmingDelayOptions();
 
 	/** Look of the in-game HUD. */
 	public HudStyleOptions hudStyle = new HudStyleOptions();
