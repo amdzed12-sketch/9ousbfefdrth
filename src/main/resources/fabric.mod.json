@@ -21,8 +21,5 @@
 		"java": ">=25",
 		"fabric-api": "*",
 		"yet_another_config_lib_v3": ">=3.9.6"
-	},
-	"mixins": [
-		"musicoverlay.mixins.json"
-	]
+	}
 }
