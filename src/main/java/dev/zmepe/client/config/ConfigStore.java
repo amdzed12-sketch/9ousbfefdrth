@@ -40,12 +40,6 @@ public final class ConfigStore {
 			if (config.modules == null) {
 				config.modules = new LinkedHashMap<>();
 			}
-			if (config.analyser == null) {
-				config.analyser = new AnalyserOptions();
-			}
-			if (config.dirtMine == null) {
-				config.dirtMine = new DirtMineOptions();
-			}
 			if (config.hudScale == null) {
 				config.hudScale = new LinkedHashMap<>();
 			}
