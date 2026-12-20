@@ -1,0 +1,22 @@
+package dev.zmepe.client.module;
+
+/** Sections shown in the menu. The names are placeholders and can be changed freely. */
+public enum ModuleCategory {
+	FORAGING("Foraging"),
+	FISHING("Fishing"),
+	MINING("Mining"),
+	FARMING("Farming"),
+	COMBAT("Combat"),
+	DUNGEONS("Dungeons"),
+	MISC("Misc");
+
+	private final String displayName;
+
+	ModuleCategory(String displayName) {
+		this.displayName = displayName;
+	}
+
+	public String displayName() {
+		return displayName;
+	}
+}

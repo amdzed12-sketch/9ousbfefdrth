@@ -1,0 +1,25 @@
+{
+	"schemaVersion": 1,
+	"id": "zmepeclient",
+	"version": "${version}",
+	"name": "zmepeClient",
+	"description": "Client-side modules that learn how you play.",
+	"authors": [
+		"zmepeClient developers"
+	],
+	"license": "GPL-3.0-only",
+	"icon": "assets/zmepeclient/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"dev.zmepe.client.client.ZmepeclientClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*",
+		"yet_another_config_lib_v3": ">=3.9.6"
+	}
+}
