@@ -8,6 +8,7 @@ public enum ModuleCategory {
 	FARMING("Farming"),
 	COMBAT("Combat"),
 	DUNGEONS("Dungeons"),
+	VISUALS("Visuals"),
 	MISC("Misc");
 
 	private final String displayName;
