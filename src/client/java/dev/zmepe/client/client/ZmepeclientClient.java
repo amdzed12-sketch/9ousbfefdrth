@@ -4,6 +4,7 @@ import java.util.List;
 
 import dev.zmepe.client.Zmepeclient;
 import dev.zmepe.client.config.ConfigStore;
+import dev.zmepe.client.farming.FarmingServices;
 import dev.zmepe.client.config.ZmepeConfig;
 import dev.zmepe.client.module.ModuleManager;
 import net.fabricmc.api.ClientModInitializer;
@@ -20,6 +21,7 @@ public class ZmepeclientClient implements ClientModInitializer {
 		ConfigStore store = new ConfigStore(
 			FabricLoader.getInstance().getConfigDir().resolve(Zmepeclient.MOD_ID + ".json"), Zmepeclient.LOGGER);
 		ZmepeConfig config = store.load();
+		FarmingServices.initialise(config);
 
 		HudStyle.init(config.hudStyle, () -> store.save(config));
 
