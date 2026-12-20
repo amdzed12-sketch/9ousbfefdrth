@@ -76,7 +76,8 @@ public final class OverlayRenderer {
         try {
             c.anchor = com.froggylord.musicoverlay.config.Anchor.TOP_LEFT;
             c.offsetX = x;
-            c.offsetY = y;
+            c.offsetY = y + (c.lyricsPlacement == com.froggylord.musicoverlay.config.LyricsPlacement.ABOVE
+                    ? hudHeight(font) - measure(font, c, data, boxWidth(c), new ArrayList<>(), new ArrayList<>()) : 0);
             c.scale = 1.0f;
             draw(g, font, c, data, 0, 0, true);
         } finally {
