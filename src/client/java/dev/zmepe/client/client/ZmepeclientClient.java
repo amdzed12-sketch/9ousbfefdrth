@@ -36,6 +36,7 @@ public class ZmepeclientClient implements ClientModInitializer {
 		List<HudModule> hudModules = List.of(stats, inventory);
 		hudModules.forEach(modules::register);
 		modules.register(new MusicOverlayModule());
+		config.modules.putIfAbsent("music_overlay", com.froggylord.musicoverlay.config.ConfigManager.get().enabled);
 
 		ModuleKeys keys = new ModuleKeys(modules);
 		keys.registerAll();
