@@ -14,7 +14,7 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.client.Minecraft;
 
-/** Client commands for opening the menu and managing registered modules. */
+/** Client commands for opening the menu, managing modules, and testing local alerts. */
 final class ZmepeCommand {
 	private static final String MODULE_ARG = "module";
 
@@ -33,7 +33,11 @@ final class ZmepeCommand {
 							modules.all().forEach(m -> builder.suggest(m.id()));
 							return builder.buildFuture();
 						})
-						.executes(ctx -> toggle(ctx, modules)))));
+						.executes(ctx -> toggle(ctx, modules))))
+				.then(literal("test")
+					.then(literal("rotation").executes(ctx -> LocalEventAlerts.test("rotation")))
+					.then(literal("teleport").executes(ctx -> LocalEventAlerts.test("teleport")))
+					.then(literal("hotbar").executes(ctx -> LocalEventAlerts.test("hotbar")))));
 		});
 	}
 
