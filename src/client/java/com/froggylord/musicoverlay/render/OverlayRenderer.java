@@ -56,7 +56,7 @@ public final class OverlayRenderer {
         if (!c.showLyrics || MusicOverlay.lyrics() == null || !MusicOverlay.lyrics().hasLyrics()) return cardH;
         List<RenderLyric> window = MusicOverlay.lyrics().window(data.estimatedPositionMs() + c.lyricsOffsetMs, c.lyricsLines);
         int rows = 0;
-        for (RenderLyric line : window) rows += Math.max(1, wrap(font, line.text(), boxW - PAD * 2, 2).size());
+        rows = window.size() * 2;
         int lyricsH = PAD + rows * (font.lineHeight + 1) + PAD - 1;
         return cardH + 4 + lyricsH;
     }
@@ -129,6 +129,9 @@ public final class OverlayRenderer {
         for (RenderLyric line : window) {
             List<String> wrapped = wrap(font, line.text(), textW, 2);
             if (wrapped.isEmpty()) wrapped.add("");
+            // Reserve two visual rows per timestamp. Without this, short and
+            // long lyric lines changed the panel height on every line transition.
+            while (wrapped.size() < 2) wrapped.add("");
             for (String r : wrapped) {
                 rows.add(r);
                 active.add(line.active());
