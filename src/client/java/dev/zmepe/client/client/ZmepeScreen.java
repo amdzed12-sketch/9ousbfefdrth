@@ -47,11 +47,6 @@ final class ZmepeScreen extends Screen {
 	@Override
 	protected void init() {
 		layout();
-		for (ZmepeModule module : modules.all()) {
-			if (module instanceof Learnable learnable) {
-				learnable.refreshPercent();
-			}
-		}
 	}
 
 	@Override
@@ -80,45 +75,6 @@ final class ZmepeScreen extends Screen {
 
 	private List<ZmepeModule> modulesOfSelected() {
 		return modules.all().stream().filter(m -> m.category() == selected).toList();
-	}
-
-	private static final int PILL_HEIGHT = 12;
-
-	private int pillWidth(Learnable learnable) {
-		return font.width(Messages.learnPill(learnable.learnPercent())) + 12;
-	}
-
-	private int pillX(Learnable learnable, int right) {
-		return right - 10 - 26 - 8 - pillWidth(learnable);
-	}
-
-	private static int pillY(int rowY) {
-		return rowY + 6;
-	}
-
-	// Smoothness slider (Dirt Mine): label and track on the row's second line, left of the switch.
-	private static final int SLIDER_W = 56;
-	private DirtMineModule dragging;
-
-	private int sliderTrackX(int right) {
-		return right - 10 - 26 - 8 - SLIDER_W;
-	}
-
-	private int sliderLabelX(int right) {
-		return sliderTrackX(right) - 6 - font.width(Messages.smoothLabel(100));
-	}
-
-	private static int sliderTrackY(int rowY) {
-		return rowY + 26;
-	}
-
-	private boolean overSlider(double mx, double my, int right, int rowY) {
-		return inside(mx, my, sliderTrackX(right) - 3, sliderTrackY(rowY) - 5, SLIDER_W + 6, 14);
-	}
-
-	private void setSliderFromMouse(DirtMineModule module, double mx, int right) {
-		double t = (mx - sliderTrackX(right)) / SLIDER_W;
-		module.setSmoothness((int) Math.round(Math.max(0.0, Math.min(1.0, t)) * 100));
 	}
 
 	private static boolean inside(double x, double y, int left, int top, int w, int h) {
@@ -213,7 +169,7 @@ final class ZmepeScreen extends Screen {
 	private void drawRow(GuiGraphicsExtractor g, ZmepeModule module, int left, int right, int y, int mouseX, int mouseY) {
 		boolean hovered = inside(mouseX, mouseY, left, y, right - left, ROW_HEIGHT);
 		g.fill(left, y, right, y + ROW_HEIGHT, hovered ? Theme.HOVER : Theme.SIDEBAR);
-		int textRight = module instanceof DirtMineModule ? sliderLabelX(right) - 8 : right - 10 - 26 - 8;
+		int textRight = right - 10 - 26 - 8;
 		g.text(font, module.name(), left + 10, y + 8, Theme.TEXT, false);
 		boolean waiting = module == listening;
 		String keyText = waiting ? Messages.pressAKey() : keys.keyText(module.id());
@@ -224,28 +180,10 @@ final class ZmepeScreen extends Screen {
 		g.text(font, font.plainSubstrByWidth(module.description(), Math.max(10, textRight - (left + 10))), left + 10, y + 23,
 			Theme.TEXT_DIM, false);
 
-		if (module instanceof DirtMineModule dirt) {
-			int tx = sliderTrackX(right);
-			int ty = sliderTrackY(y);
-			int filled = SLIDER_W * dirt.smoothness() / 100;
-			g.text(font, Messages.smoothLabel(dirt.smoothness()), sliderLabelX(right), ty - 3, Theme.TEXT_DIM, false);
-			g.fill(tx, ty, tx + SLIDER_W, ty + 3, Theme.SWITCH_OFF);
-			g.fill(tx, ty, tx + filled, ty + 3, Theme.SWITCH_ON);
-			g.fill(tx + filled - 2, ty - 3, tx + filled + 2, ty + 6, Theme.KNOB);
-		}
 		int sw = 26;
 		int sh = 12;
 		int sx = right - 10 - sw;
 		int sy = y + (ROW_HEIGHT - sh) / 2;
-		if (module instanceof Learnable learnable) {
-			int px0 = pillX(learnable, right);
-			int pw0 = pillWidth(learnable);
-			boolean learning = learnable.isLearning();
-			boolean over = inside(mouseX, mouseY, px0, pillY(y), pw0, PILL_HEIGHT);
-			Draw.roundedFill(g, px0, pillY(y), pw0, PILL_HEIGHT, 3, learning ? Theme.SWITCH_ON : over ? Theme.SELECTED : Theme.SWITCH_OFF);
-			g.text(font, Messages.learnPill(learnable.learnPercent()), px0 + 6, pillY(y) + (PILL_HEIGHT - 8) / 2 + 1,
-				learning ? Theme.KNOB : over ? Theme.ACCENT : Theme.TEXT_DIM, false);
-		}
 		boolean on = module.isEnabled();
 		g.fill(sx, sy, sx + sw, sy + sh, on ? Theme.SWITCH_ON : Theme.SWITCH_OFF);
 		int knob = sh - 4;
@@ -272,25 +210,6 @@ final class ZmepeScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
-		if (dragging != null) {
-			setSliderFromMouse(dragging, event.x(), px + pw - PAD);
-			return true;
-		}
-		return super.mouseDragged(event, dragX, dragY);
-	}
-
-	@Override
-	public boolean mouseReleased(MouseButtonEvent event) {
-		if (dragging != null) {
-			dragging.saveSmoothness();
-			dragging = null;
-			return true;
-		}
-		return super.mouseReleased(event);
-	}
-
-	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		if (listening != null) {
 			listening = null;
@@ -311,15 +230,6 @@ final class ZmepeScreen extends Screen {
 			double mx = event.x();
 			double my = event.y();
 
-			List<ZmepeModule> rows = modulesOfSelected();
-			for (int i = 0; i < rows.size(); i++) {
-				if (rows.get(i) instanceof DirtMineModule dirt && overSlider(mx, my, px + pw - PAD, rowY(i))) {
-					dragging = dirt;
-					setSliderFromMouse(dirt, mx, px + pw - PAD);
-					return true;
-				}
-			}
-
 			if (inside(mx, my, BUTTON_X, BUTTON_Y, editButtonWidth(), BUTTON_HEIGHT)) {
 				minecraft.gui.setScreen(new HudEditScreen(this, hud));
 				return true;
@@ -337,11 +247,6 @@ final class ZmepeScreen extends Screen {
 			int left = contentX();
 			int right = px + pw - PAD;
 			for (int i = 0; i < list.size(); i++) {
-				if (list.get(i) instanceof Learnable learnable
-					&& inside(mx, my, pillX(learnable, right), pillY(rowY(i)), pillWidth(learnable), PILL_HEIGHT)) {
-					learnable.toggleLearning();
-					return true;
-				}
 				if (inside(mx, my, left, rowY(i), right - left, ROW_HEIGHT)) {
 					modules.setEnabled(list.get(i).id(), !list.get(i).isEnabled());
 					return true;
