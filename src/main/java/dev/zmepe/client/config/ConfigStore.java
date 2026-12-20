@@ -37,6 +37,10 @@ public final class ConfigStore {
 			if (config == null) {
 				throw new IOException("empty config file");
 			}
+			if (config.farmingDelays == null) {
+				config.farmingDelays = new FarmingDelayOptions();
+			}
+			config.farmingDelays.sanitise();
 			if (config.modules == null) {
 				config.modules = new LinkedHashMap<>();
 			}
