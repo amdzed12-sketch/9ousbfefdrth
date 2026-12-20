@@ -30,15 +30,6 @@ public class ZmepeclientClient implements ClientModInitializer {
 		InventoryHud inventory = new InventoryHud();
 		List<HudModule> hudModules = List.of(stats, inventory);
 		hudModules.forEach(modules::register);
-		java.nio.file.Path profileDir = FabricLoader.getInstance().getConfigDir().resolve(Zmepeclient.MOD_ID).resolve("profile");
-		LearnRecorder recorder = new LearnRecorder(config.analyser, profileDir);
-		recorder.registerEvents();
-		DirtMineModule dirtMine = new DirtMineModule(config.dirtMine, profileDir, recorder, () -> store.save(config));
-		modules.register(dirtMine);
-		dirtMine.registerEvents();
-		dirtMine.setStopper(() -> modules.setEnabled(DirtMineModule.ID, false));
-		// Dirt Mine never starts by itself when the game starts.
-		config.modules.remove(DirtMineModule.ID);
 
 		ModuleKeys keys = new ModuleKeys(modules);
 		keys.registerAll();
@@ -63,10 +54,9 @@ public class ZmepeclientClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(stats::sample);
 
 		ClientTickEvents.END_CLIENT_TICK.register(keys::tick);
-		ZmepeCommand.register(modules, hud, recorder, dirtMine, keys);
+		ZmepeCommand.register(modules, hud, keys);
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
 			modules.shutdown();
-			recorder.stopLearning(true);
 		});
 
 		Zmepeclient.LOGGER.info("zmepeClient loaded with {} module(s)", modules.all().size());

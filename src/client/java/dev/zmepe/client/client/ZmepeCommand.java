@@ -14,24 +14,18 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.client.Minecraft;
 
-/**
- * Client commands. /zc, /zmepeclient and /zmepe all open the menu.
- * /zmepe also has "list" and "toggle &lt;module&gt;" for use without the menu.
- */
+/** Client commands for opening the menu and managing registered modules. */
 final class ZmepeCommand {
 	private static final String MODULE_ARG = "module";
 
 	private ZmepeCommand() {
 	}
 
-	static void register(ModuleManager modules, HudManager hud, LearnRecorder recorder, DirtMineModule dirtMine, ModuleKeys keys) {
+	static void register(ModuleManager modules, HudManager hud, ModuleKeys keys) {
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
 			dispatcher.register(menuOnly("zc", modules, hud, keys));
 			dispatcher.register(menuOnly("zmepeclient", modules, hud, keys));
 			dispatcher.register(menuOnly("zmepe", modules, hud, keys)
-				.then(literal("learn")
-					.then(literal("status").executes(ctx -> learnStatus(ctx, recorder, dirtMine)))
-					.then(literal("reset").executes(ctx -> learnReset(ctx, recorder, dirtMine))))
 				.then(literal("list").executes(ctx -> list(ctx, modules)))
 				.then(literal("toggle")
 					.then(argument(MODULE_ARG, StringArgumentType.word())
@@ -47,26 +41,9 @@ final class ZmepeCommand {
 		return literal(name).executes(ctx -> openMenu(modules, hud, keys));
 	}
 
-	/** Opens on the next tick, because the chat screen closes itself right after a command runs. */
 	private static int openMenu(ModuleManager modules, HudManager hud, ModuleKeys keys) {
 		Minecraft minecraft = Minecraft.getInstance();
 		minecraft.execute(() -> minecraft.gui.setScreen(new ZmepeScreen(modules, hud, keys)));
-		return Command.SINGLE_SUCCESS;
-	}
-
-	private static int learnStatus(CommandContext<FabricClientCommandSource> ctx, LearnRecorder recorder, DirtMineModule dirtMine) {
-		dirtMine.refreshPercent();
-		ctx.getSource().sendFeedback(Messages.learnStatus(recorder.isLearning(), recorder.sessionFrames(),
-			recorder.profileBytes(), dirtMine.learnPercent()));
-		return Command.SINGLE_SUCCESS;
-	}
-
-	private static int learnReset(CommandContext<FabricClientCommandSource> ctx, LearnRecorder recorder, DirtMineModule dirtMine) {
-		int deleted = recorder.resetProfile();
-		ctx.getSource().sendFeedback(deleted < 0 ? Messages.learnResetAsk() : Messages.learnResetDone(deleted));
-		if (deleted >= 0) {
-			dirtMine.refreshPercent();
-		}
 		return Command.SINGLE_SUCCESS;
 	}
 
@@ -91,7 +68,6 @@ final class ZmepeCommand {
 			source.sendError(Messages.unknownModule(id));
 			return 0;
 		}
-		// The chat line ("zmepeClient > X Enabled" or the error) comes from the switch listener.
 		modules.setEnabled(id, !module.isEnabled());
 		return Command.SINGLE_SUCCESS;
 	}

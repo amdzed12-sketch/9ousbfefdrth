@@ -68,56 +68,6 @@ final class Messages {
 		return Component.literal("zmepeClient > " + name + (enabled ? " Enabled" : " Disabled"));
 	}
 
-	// Dirt Mine and Learn
-	static final String DIRT_MINE_NAME = "Dirt Mine";
-	static final String DIRT_MINE_DESCRIPTION = "Mines nearby dirt and grass.";
-
-	static String stopLeftWorld() {
-		return "you left the world";
-	}
-
-	static String stopDied() {
-		return "you died";
-	}
-
-	static Component dirtMineStopped(String reason) {
-		return line("Dirt Mine stopped: " + reason + ".");
-	}
-
-	static Component dirtMineReady(int percent) {
-		return line("Dirt Mine: " + percent + "% trained from your play.");
-	}
-
-	static Component learningToggled(String name, boolean on) {
-		return Component.literal("zmepeClient > " + name + " Learn " + (on ? "On" : "Off"));
-	}
-
-	static String smoothLabel(int percent) {
-		return "Smooth " + percent + "%";
-	}
-
-	static String learnPill(int percent) {
-		return percent < 0 ? "Learn ?%" : "Learn " + percent + "%";
-	}
-
-	static Component learnStatus(boolean learning, int frames, long bytes, int dirtPercent) {
-		return line("Learn: " + (learning ? "recording" : "off") + ". Frames this session: " + frames + ". Profile size: "
-			+ String.format(java.util.Locale.ROOT, "%.1f", bytes / 1048576.0) + " MB. Dirt Mine: "
-			+ (dirtPercent < 0 ? "?" : dirtPercent + "%") + " trained.");
-	}
-
-	static Component learnResetAsk() {
-		return line("This deletes everything you taught zmepeClient. Run /zmepe learn reset again within 30 seconds to confirm.");
-	}
-
-	static Component learnResetDone(int files) {
-		return line("Learning data deleted (" + files + " file(s)).");
-	}
-
-	static Component learnWriteFailed() {
-		return line("Could not save what you taught it. See the game log. Learning continues in memory.");
-	}
-
 	// Chat
 	static Component noModules() {
 		return line("No modules are installed yet.");
