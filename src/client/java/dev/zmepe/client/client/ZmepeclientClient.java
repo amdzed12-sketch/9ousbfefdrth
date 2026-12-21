@@ -40,8 +40,11 @@ public class ZmepeclientClient implements ClientModInitializer {
 		SchedulerHud scheduler = new SchedulerHud(modules);
 		List<HudModule> hudModules = List.of(stats, inventory, musicOverlayHud, scheduler);
 		hudModules.forEach(modules::register);
-		config.modules.putIfAbsent("music_overlay", com.froggylord.musicoverlay.config.ConfigManager.get().enabled);
-		config.modules.putIfAbsent("scheduler_hud", true);
+		// Keep the Scheduler as the only enabled HUD panel.
+		config.modules.put("stats_hud", false);
+		config.modules.put("inventory_hud", false);
+		config.modules.put("music_overlay", false);
+		config.modules.put("scheduler_hud", true);
 
 		ModuleKeys keys = new ModuleKeys(modules);
 		keys.registerAll();
@@ -66,7 +69,6 @@ public class ZmepeclientClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(stats::sample);
 		ClientTickEvents.END_CLIENT_TICK.register(sdsMushroom::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> scheduler.tick());
-		ClientTickEvents.END_CLIENT_TICK.register(LocalEventAlerts::tick);
 
 		ClientTickEvents.END_CLIENT_TICK.register(keys::tick);
 		ZmepeCommand.register(modules, hud, keys);
