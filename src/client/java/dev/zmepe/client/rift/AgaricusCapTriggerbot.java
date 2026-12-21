@@ -13,7 +13,7 @@ public final class AgaricusCapTriggerbot extends ZmepeModule {
     private long clickReadyAt;
 
     public AgaricusCapTriggerbot() {
-        super("agaricus_cap_triggerbot", ModuleCategory.RIFT,
+        super("agaricus_cap_triggerbot", ModuleCategory.MISC,
                 "Agaricus Cap Triggerbot",
                 "Clicks targeted Agaricus Caps while holding a Wand of Farming in The Rift.");
     }
