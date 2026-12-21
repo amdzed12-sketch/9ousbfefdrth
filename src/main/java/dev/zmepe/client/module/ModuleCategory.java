@@ -6,7 +6,6 @@ public enum ModuleCategory {
 	FISHING("Fishing"),
 	MINING("Mining"),
 	FARMING("Farming"),
-	RIFT("Rift"),
 	VISUALS("Visuals"),
 	MISC("Misc");
 
