@@ -71,7 +71,7 @@ final class HudManager {
 	/** The in-game HUD: only modules that are switched on. */
 	void render(GuiGraphicsExtractor g, Font font, int screenWidth, int screenHeight) {
 		for (HudModule module : elements) {
-			if (module.isEnabled()) {
+			if (module.isEnabled() && (!(module instanceof SchedulerHud scheduler) || scheduler.hasActiveModules())) {
 				module.onFrame();
 				drawScaled(g, module, x(module, font, screenWidth), y(module, font, screenHeight),
 					(dx, dy) -> module.draw(g, font, dx, dy));

@@ -35,6 +35,10 @@ final class SchedulerHud extends HudModule {
         }
     }
 
+    boolean hasActiveModules() {
+        return modules.all().stream().anyMatch(m -> !(m instanceof HudModule) && m.isEnabled());
+    }
+
     private long elapsed(ZmepeModule module) {
         long total = accumulated.getOrDefault(module.id(), 0L);
         Long start = startedAt.get(module.id());
