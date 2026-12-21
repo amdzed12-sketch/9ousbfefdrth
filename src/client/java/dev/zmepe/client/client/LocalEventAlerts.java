@@ -6,7 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.PositionMoveRotation;
 
@@ -66,7 +66,8 @@ public final class LocalEventAlerts {
         long now = System.currentTimeMillis();
         if (now - lastTeleportAlarmAt < 2_000L) return;
         lastTeleportAlarmAt = now;
-        player.playNotifySound(SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.MASTER, 1.0F, 0.75F);
+        Minecraft.getInstance().getSoundManager().play(
+                SimpleSoundInstance.forUI(SoundEvents.ELDER_GUARDIAN_CURSE, 0.75F));
     }
 
     public static void serverRotation(float yaw, boolean relativeYaw, float pitch, boolean relativePitch) {
