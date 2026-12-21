@@ -10,11 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.world.entity.Entity;
 
-/**
- * Client-side Pest ESP. V5 identifies Garden pests by their Silverfish/Bat entity names.
- * This port marks loaded pest entities with the vanilla glowing outline and restores
- * their previous outline state when disabled.
- */
+/** Client-side Pest ESP for Garden Silverfish and Bat pests. */
 public final class PestEsp extends ZmepeModule {
     private final Map<UUID, TrackedPest> tracked = new LinkedHashMap<>();
 
@@ -30,14 +26,12 @@ public final class PestEsp extends ZmepeModule {
 
     @Override
     protected void onDisable() {
-        tracked.values().forEach(TrackedPest::restore);
-        tracked.clear();
+        restoreAll();
     }
 
     public void tick(Minecraft mc) {
         if (!isEnabled() || mc.player == null || mc.level == null || !isInGarden(mc)) {
-            if (!isEnabled()) tracked.values().forEach(TrackedPest::restore);
-            tracked.clear();
+            restoreAll();
             return;
         }
 
@@ -62,6 +56,11 @@ public final class PestEsp extends ZmepeModule {
             }
             return false;
         });
+    }
+
+    private void restoreAll() {
+        tracked.values().forEach(TrackedPest::restore);
+        tracked.clear();
     }
 
     private static boolean isPest(Entity entity) {
