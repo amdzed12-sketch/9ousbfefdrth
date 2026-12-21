@@ -4,7 +4,7 @@ import dev.zmepe.client.module.ModuleCategory;
 import dev.zmepe.client.module.ZmepeModule;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import java.util.List;
@@ -43,7 +43,7 @@ public final class AutoFusionRepeat extends ZmepeModule {
         if (targetSlot < 0) return;
 
         mc.gameMode.handleInventoryMouseClick(
-                menu.containerId, targetSlot, 0, ClickType.PICKUP, mc.player);
+                menu.containerId, targetSlot, 0, ContainerInput.PICKUP, mc.player);
     }
 
     private static int findNamedSlot(List<Slot> slots, String expectedName) {
