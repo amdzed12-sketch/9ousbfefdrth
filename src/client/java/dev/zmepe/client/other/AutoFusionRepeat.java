@@ -42,7 +42,7 @@ public final class AutoFusionRepeat extends ZmepeModule {
         int targetSlot = repeatSlot >= 0 ? repeatSlot : fusionSlot;
         if (targetSlot < 0) return;
 
-        mc.gameMode.handleInventoryMouseClick(
+        mc.gameMode.handleContainerInput(
                 menu.containerId, targetSlot, 0, ContainerInput.PICKUP, mc.player);
     }
 
