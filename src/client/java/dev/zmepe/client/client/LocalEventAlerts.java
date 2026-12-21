@@ -2,10 +2,9 @@ package dev.zmepe.client.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.entity.EntityPosition;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.EntityPosition;
-import net.minecraft.world.item.ShovelItem;
-import net.minecraft.world.item.SwordItem;
+import net.minecraft.tags.ItemTags;
 
 /** Local-only notices for state changes explicitly sent by the server. */
 public final class LocalEventAlerts {
@@ -47,8 +46,8 @@ public final class LocalEventAlerts {
     }
 
     private static boolean holdingShovelOrSword(LocalPlayer player) {
-        var item = player.getMainHandItem().getItem();
-        return item instanceof ShovelItem || item instanceof SwordItem;
+        var stack = player.getMainHandItem();
+        return stack.is(ItemTags.SHOVELS) || stack.is(ItemTags.SWORDS);
     }
 
     private static boolean rotationChanged(float before, float after) {
