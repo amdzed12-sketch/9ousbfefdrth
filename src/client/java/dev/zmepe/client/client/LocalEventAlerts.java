@@ -2,21 +2,21 @@ package dev.zmepe.client.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.entity.EntityPosition;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.PositionMoveRotation;
 
 /** Local-only notices for state changes explicitly sent by the server. */
 public final class LocalEventAlerts {
     private LocalEventAlerts() {}
 
-    public static void serverPosition(EntityPosition target) {
+    public static void serverPosition(PositionMoveRotation target) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
 
-        double dx = target.position().x - player.getX();
-        double dy = target.position().y - player.getY();
-        double dz = target.position().z - player.getZ();
+        double dx = target.position().x() - player.getX();
+        double dy = target.position().y() - player.getY();
+        double dz = target.position().z() - player.getZ();
         if (dx * dx + dy * dy + dz * dz >= 9.0 && !holdingShovelOrSword(player)) {
             send("Teleport/reposition detected.");
         }

@@ -3,10 +3,10 @@ package dev.zmepe.client.mixin;
 import dev.zmepe.client.client.LocalEventAlerts;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.entity.EntityPosition;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerRotationPacket;
 import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
+import net.minecraft.world.entity.PositionMoveRotation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -18,8 +18,8 @@ abstract class ClientPacketListenerMixin {
     private void zmepe$onServerPosition(ClientboundPlayerPositionPacket packet, CallbackInfo ci) {
         var player = Minecraft.getInstance().player;
         if (player == null) return;
-        EntityPosition target = EntityPosition.apply(
-                EntityPosition.of(player), packet.change(), packet.relatives());
+        PositionMoveRotation target = PositionMoveRotation.calculateAbsolute(
+                PositionMoveRotation.of(player), packet.change(), packet.relatives());
         LocalEventAlerts.serverPosition(target);
     }
 
