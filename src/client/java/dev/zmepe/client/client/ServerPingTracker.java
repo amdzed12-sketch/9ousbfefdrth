@@ -1,11 +1,8 @@
 package dev.zmepe.client.client;
 
-import java.util.Arrays;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
 import net.minecraft.util.Util;
-import net.minecraft.util.profiler.MultiValueDebugSampleLogImpl;
 
 /**
  * Uses Minecraft's own debug-overlay ping measurements, matching Odin's
@@ -28,7 +25,7 @@ public final class ServerPingTracker {
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.getDebugOverlay() == null) return;
-        MultiValueDebugSampleLogImpl pingLog = mc.getDebugOverlay().getPingLogger();
+        var pingLog = mc.getDebugOverlay().getPingLogger();
 
         long total = 0L;
         int count = 0;

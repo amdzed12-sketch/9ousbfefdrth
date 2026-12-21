@@ -16,7 +16,7 @@ public final class SdsStaircaseMushroomMacro extends ZmepeModule implements Macr
     private static final float BASE_YAW = -16.0f;
     private static final float PITCH = 6.7f;
 
-    private final FarmingLoadoutHandler loadouts = new FarmingLoadoutHandler();
+    private final FarmingAutomationController automation = new FarmingAutomationController();
     private final FarmingRewarpController rewarp = new FarmingRewarpController("sds_mushroom_macro");
     private State state = State.LEFT;
     private boolean laneChanging;
@@ -43,7 +43,7 @@ public final class SdsStaircaseMushroomMacro extends ZmepeModule implements Macr
         activelyRunning = false;
         rewarp.reset();
         rewarp.validateBeforeStart();
-        loadouts.reset();
+        automation.reset();
 
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
@@ -59,10 +59,7 @@ public final class SdsStaircaseMushroomMacro extends ZmepeModule implements Macr
         previousZ = player.getZ();
 
         targetYaw = snapYaw(player.getYRot(), BASE_YAW);
-        player.setYRot(targetYaw);
-        player.setYHeadRot(targetYaw);
-        player.setYBodyRot(targetYaw);
-        player.setXRot(PITCH);
+        automation.rotateTo(mc, player, targetYaw, PITCH);
         releaseMovement(mc);
     }
 
@@ -70,7 +67,7 @@ public final class SdsStaircaseMushroomMacro extends ZmepeModule implements Macr
     protected void onDisable() {
         activelyRunning = false;
         rewarp.reset();
-        loadouts.reset();
+        automation.reset();
         releaseMovement(Minecraft.getInstance());
         laneChanging = false;
         stationaryTicks = 0;
@@ -82,6 +79,11 @@ public final class SdsStaircaseMushroomMacro extends ZmepeModule implements Macr
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null) {
             activelyRunning = false;
+            releaseMovement(mc);
+            return;
+        }
+        if (automation.tick(mc, player)) {
+            activelyRunning = true;
             releaseMovement(mc);
             return;
         }
@@ -106,8 +108,12 @@ public final class SdsStaircaseMushroomMacro extends ZmepeModule implements Macr
             return;
         }
 
-        int slot = FarmingLoadoutHandler.activeFarmingSlot(mc, FarmingServices.options().pestSpawnSwapCooldown);
-        if (!loadouts.select(mc, slot)) {
+        if (!automation.selectFarmingLoadout(mc)) {
+            releaseMovement(mc);
+            return;
+        }
+
+        if (automation.trySprayonator(mc, player)) {
             releaseMovement(mc);
             return;
         }

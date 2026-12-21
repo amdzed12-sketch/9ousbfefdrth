@@ -3,7 +3,8 @@
   "package": "dev.zmepe.client.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "ClientPacketListenerMixin"
+    "ClientPacketListenerMixin",
+    "AbstractSignEditScreenAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
