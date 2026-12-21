@@ -17,14 +17,15 @@ abstract class ClientPacketListenerMixin {
     @Inject(method = "handleMovePlayer", at = @At("HEAD"))
     private void zmepe$onServerPosition(ClientboundPlayerPositionPacket packet, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
+        long receivedAt = System.nanoTime();
         // Packet handlers may enter on Netty before vanilla schedules them on the client thread.
-        // Do not inspect player state or emit chat from the networking thread.
         mc.execute(() -> {
+            long queueDelay = Math.max(0L, System.nanoTime() - receivedAt);
             var player = mc.player;
             if (player == null) return;
             PositionMoveRotation target = PositionMoveRotation.calculateAbsolute(
                     PositionMoveRotation.of(player), packet.change(), packet.relatives());
-            LocalEventAlerts.serverPosition(target);
+            LocalEventAlerts.serverPosition(target, queueDelay);
         });
     }
 
