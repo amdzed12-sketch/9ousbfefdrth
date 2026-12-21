@@ -1,14 +1,12 @@
 package dev.zmepe.client.module;
 
-/** Sections shown in the menu. The names are placeholders and can be changed freely. */
+/** Sections shown in the menu. */
 public enum ModuleCategory {
 	FORAGING("Foraging"),
 	FISHING("Fishing"),
 	MINING("Mining"),
 	FARMING("Farming"),
 	RIFT("Rift"),
-	COMBAT("Combat"),
-	DUNGEONS("Dungeons"),
 	VISUALS("Visuals"),
 	MISC("Misc");
 
