@@ -1,14 +1,12 @@
 package dev.zmepe.client.farming;
 
-import dev.zmepe.client.config.FarmingOptions;
 import dev.zmepe.client.module.MacroModule;
 import dev.zmepe.client.module.ModuleCategory;
 import dev.zmepe.client.module.ZmepeModule;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.network.chat.Component;
 
-/** Port of V5's SDS Staircase Mushroom Macro, including shared start/end rewarp points. */
+/** V5 SDS Staircase Mushroom Macro with shared rewarp and loadout handling. */
 public final class SdsStaircaseMushroomMacro extends ZmepeModule implements MacroModule {
     private enum State { LEFT, RIGHT }
 
@@ -17,9 +15,9 @@ public final class SdsStaircaseMushroomMacro extends ZmepeModule implements Macr
     private static final int SWITCH_DELAY_TICKS = 2;
     private static final float BASE_YAW = -16.0f;
     private static final float PITCH = 6.7f;
-    private static final long REWARP_RETRY_MS = 10_000L;
-    private static final int MAX_REWARP_ATTEMPTS = 3;
 
+    private final FarmingLoadoutHandler loadouts = new FarmingLoadoutHandler();
+    private final FarmingRewarpController rewarp = new FarmingRewarpController("sds_mushroom_macro");
     private State state = State.LEFT;
     private boolean laneChanging;
     private int ignoreTicks;
@@ -28,15 +26,11 @@ public final class SdsStaircaseMushroomMacro extends ZmepeModule implements Macr
     private double previousZ;
     private float targetYaw;
     private boolean activelyRunning;
-    private boolean waitingForRewarp;
-    private boolean rewarpFailed;
-    private int rewarpAttempts;
-    private long nextWarpAt;
 
     public SdsStaircaseMushroomMacro() {
         super("sds_mushroom_macro", ModuleCategory.FARMING,
                 "SDS Staircase Mushroom Macro",
-                "V5-style staircase route with optional saved-point Garden rewarp.");
+                "V5 staircase route with shared Garden rewarp and loadout switching.");
     }
 
     @Override
@@ -47,16 +41,9 @@ public final class SdsStaircaseMushroomMacro extends ZmepeModule implements Macr
     @Override
     protected void onEnable() {
         activelyRunning = false;
-        waitingForRewarp = false;
-        rewarpFailed = false;
-        rewarpAttempts = 0;
-        FarmingOptions options = FarmingServices.options();
-        if (options.rewarpEnabled && (!valid(options.rewarpStart) || !valid(options.rewarpEnd))) {
-            throw new IllegalStateException("Set Rewarp Start (Garden arrival) and Rewarp End (farm endpoint) first.");
-        }
-        if (options.rewarpEnabled && distance(options.rewarpStart, options.rewarpEnd) <= options.rewarpTriggerRadius * 2.0) {
-            throw new IllegalStateException("Rewarp Start and End are too close. Save two separate positions.");
-        }
+        rewarp.reset();
+        rewarp.validateBeforeStart();
+        loadouts.reset();
 
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
@@ -82,16 +69,14 @@ public final class SdsStaircaseMushroomMacro extends ZmepeModule implements Macr
     @Override
     protected void onDisable() {
         activelyRunning = false;
-        waitingForRewarp = false;
-        rewarpFailed = false;
-        rewarpAttempts = 0;
+        rewarp.reset();
+        loadouts.reset();
         releaseMovement(Minecraft.getInstance());
         laneChanging = false;
         stationaryTicks = 0;
         ignoreTicks = 0;
     }
 
-    /** Called from END_CLIENT_TICK by the client initializer. */
     public void tick(Minecraft mc) {
         if (!isEnabled()) return;
         LocalPlayer player = mc.player;
@@ -108,26 +93,23 @@ public final class SdsStaircaseMushroomMacro extends ZmepeModule implements Macr
             return;
         }
 
-        activelyRunning = !rewarpFailed;
-        if (rewarpFailed) {
+        activelyRunning = !rewarp.isFailed();
+        if (rewarp.tick(mc, player, () -> {
+            state = State.LEFT;
+            laneChanging = false;
+            stationaryTicks = 0;
+            ignoreTicks = INITIAL_DELAY_TICKS;
+            updatePosition(player);
+        })) {
+            activelyRunning = !rewarp.isFailed();
             releaseMovement(mc);
             return;
         }
 
-        FarmingOptions options = FarmingServices.options();
-        if (options.rewarpEnabled) {
-            if (waitingForRewarp) {
-                tickRewarp(mc, player, options);
-                return;
-            }
-            if (near(player.getX(), player.getY(), player.getZ(), options.rewarpEnd, options.rewarpTriggerRadius)) {
-                waitingForRewarp = true;
-                rewarpAttempts = 0;
-                nextWarpAt = 0L;
-                releaseMovement(mc);
-                tickRewarp(mc, player, options);
-                return;
-            }
+        int slot = FarmingLoadoutHandler.activeFarmingSlot(mc, FarmingServices.options().pestSpawnSwapCooldown);
+        if (!loadouts.select(mc, slot)) {
+            releaseMovement(mc);
+            return;
         }
 
         if (ignoreTicks > 0) {
@@ -149,34 +131,6 @@ public final class SdsStaircaseMushroomMacro extends ZmepeModule implements Macr
         applyMovement(mc);
     }
 
-    private void tickRewarp(Minecraft mc, LocalPlayer player, FarmingOptions options) {
-        releaseMovement(mc);
-        if (near(player.getX(), player.getY(), player.getZ(), options.rewarpStart, options.rewarpTriggerRadius)) {
-            waitingForRewarp = false;
-            rewarpAttempts = 0;
-            state = State.LEFT;
-            laneChanging = false;
-            stationaryTicks = 0;
-            ignoreTicks = INITIAL_DELAY_TICKS;
-            updatePosition(player);
-            player.sendSystemMessage(Component.literal("§b[zmepe] §aBack at Rewarp Start; farming resumed."));
-            return;
-        }
-        long now = System.currentTimeMillis();
-        if (now < nextWarpAt) return;
-        if (rewarpAttempts >= MAX_REWARP_ATTEMPTS) {
-            rewarpFailed = true;
-            activelyRunning = false;
-            player.sendSystemMessage(Component.literal("§b[zmepe] §cRewarp failed after 3 attempts. Macro paused; check your saved points."));
-            return;
-        }
-        if (mc.getConnection() == null) return;
-        mc.getConnection().sendCommand("warp garden");
-        rewarpAttempts++;
-        nextWarpAt = now + REWARP_RETRY_MS;
-        player.sendSystemMessage(Component.literal("§b[zmepe] §fWarping to Garden (attempt " + rewarpAttempts + "/" + MAX_REWARP_ATTEMPTS + ")."));
-    }
-
     private void applyMovement(Minecraft mc) {
         releaseMovement(mc);
         if (state == State.LEFT) {
@@ -186,6 +140,7 @@ public final class SdsStaircaseMushroomMacro extends ZmepeModule implements Macr
             mc.options.keyDown.setDown(true);
             mc.options.keyRight.setDown(true);
         }
+        mc.options.keyAttack.setDown(true);
     }
 
     private boolean isMovingInLaneChangeDirection(LocalPlayer player) {
@@ -200,22 +155,6 @@ public final class SdsStaircaseMushroomMacro extends ZmepeModule implements Macr
         previousZ = player.getZ();
     }
 
-    private static boolean valid(FarmingOptions.Point point) {
-        return point != null && Double.isFinite(point.x) && Double.isFinite(point.y) && Double.isFinite(point.z);
-    }
-
-    private static double distance(FarmingOptions.Point a, FarmingOptions.Point b) {
-        return Math.sqrt(Math.pow(a.x - b.x, 2) + Math.pow(a.y - b.y, 2) + Math.pow(a.z - b.z, 2));
-    }
-
-    private static boolean near(double x, double y, double z, FarmingOptions.Point point, double radius) {
-        if (!valid(point)) return false;
-        double dx = x - point.x;
-        double dy = y - point.y;
-        double dz = z - point.z;
-        return dx * dx + dy * dy + dz * dz <= radius * radius;
-    }
-
     private static float snapYaw(float startingYaw, float macroYaw) {
         return Math.round((startingYaw - macroYaw) / 90.0f) * 90.0f + macroYaw;
     }
@@ -224,5 +163,6 @@ public final class SdsStaircaseMushroomMacro extends ZmepeModule implements Macr
         mc.options.keyLeft.setDown(false);
         mc.options.keyRight.setDown(false);
         mc.options.keyDown.setDown(false);
+        mc.options.keyAttack.setDown(false);
     }
 }

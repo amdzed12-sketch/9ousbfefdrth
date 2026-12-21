@@ -5,7 +5,7 @@ import java.util.Map;
 
 /** Data saved in config/zmepeclient.json. */
 public final class ZmepeConfig {
-    public static final int CURRENT_VERSION = 3;
+    public static final int CURRENT_VERSION = 5;
 
     public int version = CURRENT_VERSION;
     /** Module id to enabled. A missing id means off. */
