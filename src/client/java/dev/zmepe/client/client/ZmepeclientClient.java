@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.froggylord.musicoverlay.MusicOverlay;
 import dev.zmepe.client.Zmepeclient;
+import dev.zmepe.client.config.ConfigDefaults;
 import dev.zmepe.client.config.ConfigStore;
 import dev.zmepe.client.config.ZmepeConfig;
 import dev.zmepe.client.farming.FarmingServices;
@@ -56,10 +57,7 @@ public class ZmepeclientClient implements ClientModInitializer {
         SchedulerHud scheduler = new SchedulerHud(modules);
         List<HudModule> hudModules = List.of(stats, inventory, musicOverlayHud, scheduler);
         hudModules.forEach(modules::register);
-        config.modules.put("stats_hud", false);
-        config.modules.put("inventory_hud", false);
-        config.modules.put("music_overlay", false);
-        config.modules.put("scheduler_hud", true);
+        ConfigDefaults.applyMissingModuleDefaults(config.modules);
 
         ModuleKeys keys = new ModuleKeys(modules);
         keys.registerAll();
