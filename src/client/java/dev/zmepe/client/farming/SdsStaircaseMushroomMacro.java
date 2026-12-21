@@ -1,5 +1,6 @@
 package dev.zmepe.client.farming;
 
+import dev.zmepe.client.module.MacroModule;
 import dev.zmepe.client.module.ModuleCategory;
 import dev.zmepe.client.module.ZmepeModule;
 import net.minecraft.client.Minecraft;
@@ -12,7 +13,7 @@ import net.minecraft.client.player.LocalPlayer;
  * left, it adds S once backward lane movement is detected. It uses ordinary
  * client key states and player rotation; it does not send custom packets.
  */
-public final class SdsStaircaseMushroomMacro extends ZmepeModule {
+public final class SdsStaircaseMushroomMacro extends ZmepeModule implements MacroModule {
     private enum State {
         LEFT, RIGHT
     }
@@ -30,6 +31,7 @@ public final class SdsStaircaseMushroomMacro extends ZmepeModule {
     private double previousX;
     private double previousZ;
     private float targetYaw;
+    private boolean activelyRunning;
 
     public SdsStaircaseMushroomMacro() {
         super("sds_mushroom_macro", ModuleCategory.FARMING,
@@ -38,7 +40,13 @@ public final class SdsStaircaseMushroomMacro extends ZmepeModule {
     }
 
     @Override
+    public boolean isMacroRunning() {
+        return activelyRunning;
+    }
+
+    @Override
     protected void onEnable() {
+        activelyRunning = false;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null) {
@@ -64,6 +72,7 @@ public final class SdsStaircaseMushroomMacro extends ZmepeModule {
 
     @Override
     protected void onDisable() {
+        activelyRunning = false;
         releaseMovement(Minecraft.getInstance());
         laneChanging = false;
         stationaryTicks = 0;
@@ -75,17 +84,21 @@ public final class SdsStaircaseMushroomMacro extends ZmepeModule {
         if (!isEnabled()) return;
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null) {
+            activelyRunning = false;
             releaseMovement(mc);
             return;
         }
 
         // Do not hold movement keys through menus, inventories, or chat.
         if (mc.gui.screen() != null) {
+            activelyRunning = false;
             releaseMovement(mc);
             stationaryTicks = 0;
             updatePosition(player);
             return;
         }
+
+        activelyRunning = true;
 
         if (ignoreTicks > 0) {
             ignoreTicks--;
