@@ -7,6 +7,7 @@ import dev.zmepe.client.config.ConfigStore;
 import dev.zmepe.client.farming.FarmingServices;
 import dev.zmepe.client.farming.SdsStaircaseMushroomMacro;
 import dev.zmepe.client.other.AutoFusionRepeat;
+import dev.zmepe.client.rift.AgaricusCapTriggerbot;
 import com.froggylord.musicoverlay.MusicOverlay;
 
 import dev.zmepe.client.config.ZmepeConfig;
@@ -40,6 +41,8 @@ public class ZmepeclientClient implements ClientModInitializer {
 		modules.register(sdsMushroom);
 		AutoFusionRepeat autoFusionRepeat = new AutoFusionRepeat();
 		modules.register(autoFusionRepeat);
+		AgaricusCapTriggerbot agaricusCapTriggerbot = new AgaricusCapTriggerbot();
+		modules.register(agaricusCapTriggerbot);
 		StatsHud stats = new StatsHud();
 		InventoryHud inventory = new InventoryHud();
 		MusicOverlayHud musicOverlayHud = new MusicOverlayHud();
@@ -75,6 +78,7 @@ public class ZmepeclientClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(stats::sample);
 		ClientTickEvents.END_CLIENT_TICK.register(sdsMushroom::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(autoFusionRepeat::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(agaricusCapTriggerbot::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(client -> scheduler.tick());
 
 		ClientTickEvents.END_CLIENT_TICK.register(keys::tick);
