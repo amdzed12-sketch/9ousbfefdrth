@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import java.util.List;
 
 /**
  * Port of V5's AutoFusionRepeat.
@@ -45,13 +46,14 @@ public final class AutoFusionRepeat extends ZmepeModule {
                 menu.containerId, targetSlot, 0, ClickType.PICKUP, mc.player);
     }
 
-    private static int findNamedSlot(Iterable<Slot> slots, String expectedName) {
-        for (Slot slot : slots) {
+    private static int findNamedSlot(List<Slot> slots, String expectedName) {
+        for (int menuSlot = 0; menuSlot < slots.size(); menuSlot++) {
+            Slot slot = slots.get(menuSlot);
             ItemStack stack = slot.getItem();
             if (stack.isEmpty()) continue;
             String name = stack.getHoverName().getString();
             if (name.equals(expectedName) || name.contains(expectedName)) {
-                return slot.index;
+                return menuSlot;
             }
         }
         return -1;
