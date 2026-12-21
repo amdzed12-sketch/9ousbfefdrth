@@ -35,8 +35,9 @@ public final class PestEsp extends ZmepeModule {
             return;
         }
 
-        for (Entity entity : mc.level.entitiesForRendering()) {
-            if (!entity.isAlive() || !isPest(entity)) continue;
+        for (Entity entity : mc.level.getEntitiesOfClass(Entity.class,
+                mc.player.getBoundingBox().inflate(128.0), Entity::isAlive)) {
+            if (!isPest(entity)) continue;
             UUID id = entity.getUUID();
             TrackedPest pest = tracked.get(id);
             if (pest == null || pest.entity != entity) {
