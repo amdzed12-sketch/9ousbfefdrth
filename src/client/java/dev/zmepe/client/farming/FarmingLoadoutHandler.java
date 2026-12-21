@@ -1,6 +1,6 @@
 package dev.zmepe.client.farming;
 
-import java.util.List;
+import java.util.Collection;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -91,7 +91,7 @@ public final class FarmingLoadoutHandler {
 
     private static int getPestCooldownSeconds(Minecraft mc) {
         if (mc.getConnection() == null) return 0;
-        List<PlayerInfo> players = mc.getConnection().getOnlinePlayers();
+        Collection<PlayerInfo> players = mc.getConnection().getOnlinePlayers();
         boolean inPests = false;
         for (PlayerInfo info : players) {
             String line = info.getTabListDisplayName() == null
