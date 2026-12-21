@@ -26,14 +26,12 @@ public final class FarmingRewarpController {
         }
     }
 
-    /**
-     * Returns true while rewarping or on the tick it completes/fails. The caller must release
-     * movement while true. onResume runs only after the player reaches the saved Start point.
-     */
+    /** Returns true while rewarping or on the tick it completes/fails. Caller releases movement while true. */
     public boolean tick(Minecraft mc, LocalPlayer player, Runnable onResume) {
         if (failed) return true;
         FarmingOptions options = FarmingServices.options();
-        if (!options.rewarpEnabled) return false;
+        // Turning the setting off prevents new cycles, but never interrupts a cycle already underway.
+        if (!active && !options.rewarpEnabled) return false;
 
         if (!active && near(player, options.rewarpEnd, options.rewarpTriggerRadius)) {
             active = true;
