@@ -1,47 +1,50 @@
 package dev.zmepe.client.client;
 
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
+import java.util.Arrays;
 
-/** Measures real server round-trip latency from vanilla keep-alive packets. */
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
+import net.minecraft.util.Util;
+import net.minecraft.util.profiler.MultiValueDebugSampleLogImpl;
+
+/**
+ * Uses Minecraft's own debug-overlay ping measurements, matching Odin's
+ * ServerUtils implementation instead of timing keep-alive packet construction.
+ */
 public final class ServerPingTracker {
-    private static final ConcurrentMap<Long, Long> pending = new ConcurrentHashMap<>();
-    private static final int SAMPLE_SIZE = 5;
-    private static final int[] samples = new int[SAMPLE_SIZE];
-    private static int sampleCount;
-    private static int nextSample;
-    private static volatile int latestPingMs = -1;
+    private static final int PING_SAMPLES = 20;
+    private static final long MAX_PING_MS = 9_999L;
+    private static volatile int currentPingMs = -1;
+    private static volatile int averagePingMs = -1;
 
     private ServerPingTracker() {}
 
-    /** Called when a server keep-alive reaches the client, before client-thread scheduling. */
-    public static void received(long id) {
-        pending.put(id, System.nanoTime());
-        if (pending.size() > 16) {
-            long cutoff = System.nanoTime() - 30_000_000_000L;
-            pending.entrySet().removeIf(entry -> entry.getValue() < cutoff);
+    /** Called after vanilla has processed a pong and recorded it in the debug ping log. */
+    public static void onPongResponse(ClientboundPongResponsePacket packet) {
+        long ping = Util.getMillis() - packet.time();
+        if (ping < 0 || ping > MAX_PING_MS) return;
+
+        currentPingMs = (int) ping;
+
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.getDebugOverlay() == null) return;
+        MultiValueDebugSampleLogImpl pingLog = mc.getDebugOverlay().getPingLogger();
+
+        long total = 0L;
+        int count = 0;
+        int start = Math.max(0, pingLog.size() - PING_SAMPLES);
+        for (int i = start; i < pingLog.size(); i++) {
+            long sample = pingLog.get(i);
+            if (sample >= 0 && sample <= MAX_PING_MS) {
+                total += sample;
+                count++;
+            }
         }
+        averagePingMs = count == 0 ? currentPingMs : (int) (total / count);
     }
 
-    /** Called when vanilla constructs its matching keep-alive response. */
-    public static void responded(long id) {
-        Long started = pending.remove(id);
-        if (started == null) return;
-        int ping = (int) Math.min(Integer.MAX_VALUE,
-                Math.max(0L, (System.nanoTime() - started) / 1_000_000L));
-        synchronized (samples) {
-            samples[nextSample] = ping;
-            nextSample = (nextSample + 1) % SAMPLE_SIZE;
-            sampleCount = Math.min(SAMPLE_SIZE, sampleCount + 1);
-            int[] sorted = new int[sampleCount];
-            System.arraycopy(samples, 0, sorted, 0, sampleCount);
-            java.util.Arrays.sort(sorted);
-            latestPingMs = sorted[sampleCount / 2];
-        }
-    }
-
-    /** -1 means no real keep-alive round trip has been measured yet. */
+    /** -1 means Minecraft has not produced a valid ping sample yet. */
     public static int getPingMs() {
-        return latestPingMs;
+        return averagePingMs >= 0 ? averagePingMs : currentPingMs;
     }
 }
