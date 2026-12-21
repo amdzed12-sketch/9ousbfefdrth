@@ -2,7 +2,7 @@ package dev.zmepe.client.config;
 
 /** Persistent shared settings used by every farming macro. */
 public final class FarmingOptions {
-    public boolean rewarpEnabled = false;
+    public boolean rewarpEnabled = true;
     public double rewarpTriggerRadius = 2.0;
     public Point rewarpStart;
     public Point rewarpEnd;

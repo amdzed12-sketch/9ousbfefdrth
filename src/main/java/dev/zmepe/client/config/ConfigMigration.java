@@ -11,6 +11,10 @@ public final class ConfigMigration {
 	/** Converts every old layout to the current one. */
 	public static void apply(ZmepeConfig config) {
 		stats(config);
+		if (config.version < 4) {
+			config.farming.rewarpEnabled = true;
+		}
+		config.version = ZmepeConfig.CURRENT_VERSION;
 	}
 
 	/** The separate fps, ping and tps modules became one Stats bar. */
