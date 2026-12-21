@@ -19,7 +19,6 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
-/** Client commands for the menu, module control, farming setup, and local alert tests. */
 final class ZmepeCommand {
     private static final String MODULE_ARG = "module";
     private ZmepeCommand() {}
@@ -38,6 +37,9 @@ final class ZmepeCommand {
                                     })
                                     .executes(ctx -> toggle(ctx, modules))))
                     .then(literal("rewarp")
+                            .then(literal("macro").then(argument("id", StringArgumentType.word())
+                                    .suggests((ctx, builder) -> builder.suggest("sds_mushroom_macro").suggest("vertical_crop_macro").buildFuture())
+                                    .executes(ZmepeCommand::selectRewarpMacro)))
                             .then(literal("setspawn").executes(ctx -> savePoint(ctx, true)))
                             .then(literal("setstart").executes(ctx -> savePoint(ctx, true)))
                             .then(literal("setpoint").executes(ctx -> savePoint(ctx, false)))
@@ -82,6 +84,19 @@ final class ZmepeCommand {
         return Command.SINGLE_SUCCESS;
     }
 
+    private static int selectRewarpMacro(CommandContext<FabricClientCommandSource> ctx) {
+        String id = StringArgumentType.getString(ctx, "id");
+        if (!id.equals("sds_mushroom_macro") && !id.equals("vertical_crop_macro")) {
+            ctx.getSource().sendError(Component.literal("Unknown farming macro. Use sds_mushroom_macro or vertical_crop_macro."));
+            return 0;
+        }
+        FarmingOptions options = FarmingServices.options();
+        options.selectedRewarpMacro = id;
+        FarmingServices.save();
+        ctx.getSource().sendFeedback(Component.literal("§b[zmepe] §fRewarp points now target " + macroName(id) + "."));
+        return Command.SINGLE_SUCCESS;
+    }
+
     private static int savePoint(CommandContext<FabricClientCommandSource> ctx, boolean start) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) {
@@ -89,20 +104,23 @@ final class ZmepeCommand {
             return 0;
         }
         FarmingOptions options = FarmingServices.options();
+        FarmingOptions.RewarpPoints points = selectedPoints(options);
         FarmingOptions.Point point = new FarmingOptions.Point(mc.player.getX(), mc.player.getY(), mc.player.getZ());
-        if (start) options.rewarpStart = point;
-        else options.rewarpEnd = point;
+        if (start) points.start = point;
+        else points.end = point;
         FarmingServices.save();
         ctx.getSource().sendFeedback(Component.literal(start
-                ? "§aRewarp Start saved at your current position (where /warp garden should return you)."
-                : "§aRewarp End saved at your current farm endpoint."));
+                ? "§a" + macroName(options.selectedRewarpMacro) + " Rewarp Start saved at the Garden arrival point."
+                : "§a" + macroName(options.selectedRewarpMacro) + " Rewarp End saved at the farm endpoint."));
         return Command.SINGLE_SUCCESS;
     }
 
     private static int setRewarp(CommandContext<FabricClientCommandSource> ctx, boolean enabled) {
         FarmingOptions options = FarmingServices.options();
-        if (enabled && (options.rewarpStart == null || options.rewarpEnd == null)) {
-            ctx.getSource().sendError(Component.literal("Save both points first: /zmepe rewarp setspawn and /zmepe rewarp setpoint"));
+        FarmingOptions.RewarpPoints points = selectedPoints(options);
+        if (enabled && (points.start == null || points.end == null)) {
+            ctx.getSource().sendError(Component.literal("Save both points for " + macroName(options.selectedRewarpMacro)
+                    + " first: /zmepe rewarp setspawn and /zmepe rewarp setpoint"));
             return 0;
         }
         options.rewarpEnabled = enabled;
@@ -120,11 +138,24 @@ final class ZmepeCommand {
 
     private static int rewarpStatus(CommandContext<FabricClientCommandSource> ctx) {
         FarmingOptions options = FarmingServices.options();
-        String start = options.rewarpStart == null ? "not set" : coords(options.rewarpStart);
-        String end = options.rewarpEnd == null ? "not set" : coords(options.rewarpEnd);
-        ctx.getSource().sendFeedback(Component.literal("§b[zmepe] §fRewarp: " + (options.rewarpEnabled ? "ON" : "OFF")
+        FarmingOptions.RewarpPoints points = selectedPoints(options);
+        String start = points.start == null ? "not set" : coords(points.start);
+        String end = points.end == null ? "not set" : coords(points.end);
+        ctx.getSource().sendFeedback(Component.literal("§b[zmepe] §f" + macroName(options.selectedRewarpMacro)
+                + " rewarp: " + (options.rewarpEnabled ? "ON" : "OFF")
                 + " | radius: " + options.rewarpTriggerRadius + " | Start: " + start + " | End: " + end));
         return Command.SINGLE_SUCCESS;
+    }
+
+    private static FarmingOptions.RewarpPoints selectedPoints(FarmingOptions options) {
+        FarmingOptions.RewarpPoints points = options.pointsFor(options.selectedRewarpMacro);
+        if (points.start == null) points.start = options.rewarpStart;
+        if (points.end == null) points.end = options.rewarpEnd;
+        return points;
+    }
+
+    private static String macroName(String id) {
+        return "vertical_crop_macro".equals(id) ? "Vertical Crop" : "SDS Staircase";
     }
 
     private static String coords(FarmingOptions.Point point) {

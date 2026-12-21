@@ -17,7 +17,7 @@ public final class SdsStaircaseMushroomMacro extends ZmepeModule implements Macr
     private static final float PITCH = 6.7f;
 
     private final FarmingLoadoutHandler loadouts = new FarmingLoadoutHandler();
-    private final FarmingRewarpController rewarp = new FarmingRewarpController();
+    private final FarmingRewarpController rewarp = new FarmingRewarpController("sds_mushroom_macro");
     private State state = State.LEFT;
     private boolean laneChanging;
     private int ignoreTicks;

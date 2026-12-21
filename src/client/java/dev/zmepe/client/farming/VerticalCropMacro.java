@@ -16,7 +16,7 @@ public final class VerticalCropMacro extends ZmepeModule implements MacroModule 
     private static final int MAX_LANE_DELAY_TICKS = 6;
 
     private final FarmingLoadoutHandler loadouts = new FarmingLoadoutHandler();
-    private final FarmingRewarpController rewarp = new FarmingRewarpController();
+    private final FarmingRewarpController rewarp = new FarmingRewarpController("vertical_crop_macro");
     private State state = State.LEFT;
     private int ignoreTicks;
     private int stationaryTicks;

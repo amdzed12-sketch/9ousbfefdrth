@@ -5,24 +5,30 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 
-/** Shared Start/End rewarp cycle used by farming macros. */
+/** Shared Start/End rewarp cycle, with V5-style per-macro saved positions. */
 public final class FarmingRewarpController {
     private static final long RETRY_INTERVAL_MS = 10_000L;
     private static final int MAX_ATTEMPTS = 3;
 
+    private final String macroId;
     private boolean active;
     private boolean failed;
     private int attempts;
     private long nextWarpAt;
 
+    public FarmingRewarpController(String macroId) {
+        this.macroId = macroId;
+    }
+
     public void validateBeforeStart() {
         FarmingOptions options = FarmingServices.options();
         if (!options.rewarpEnabled) return;
-        if (!valid(options.rewarpStart) || !valid(options.rewarpEnd)) {
-            throw new IllegalStateException("Set Rewarp Start (Garden arrival) and Rewarp End (farm endpoint) first.");
+        FarmingOptions.RewarpPoints points = points(options);
+        if (!valid(points.start) || !valid(points.end)) {
+            throw new IllegalStateException("Set both Rewarp Start and Rewarp End for this macro in Farming Settings first.");
         }
-        if (distance(options.rewarpStart, options.rewarpEnd) <= options.rewarpTriggerRadius * 2.0) {
-            throw new IllegalStateException("Rewarp Start and End are too close. Save two separate positions.");
+        if (distance(points.start, points.end) <= options.rewarpTriggerRadius * 2.0) {
+            throw new IllegalStateException("This macro's Rewarp Start/End overlap. Save two separate positions.");
         }
     }
 
@@ -30,21 +36,21 @@ public final class FarmingRewarpController {
     public boolean tick(Minecraft mc, LocalPlayer player, Runnable onResume) {
         if (failed) return true;
         FarmingOptions options = FarmingServices.options();
-        // Turning the setting off prevents new cycles, but never interrupts a cycle already underway.
         if (!active && !options.rewarpEnabled) return false;
+        FarmingOptions.RewarpPoints points = points(options);
 
-        if (!active && near(player, options.rewarpEnd, options.rewarpTriggerRadius)) {
+        if (!active && near(player, points.end, options.rewarpTriggerRadius)) {
             active = true;
             attempts = 0;
             nextWarpAt = 0L;
         }
         if (!active) return false;
 
-        if (near(player, options.rewarpStart, options.rewarpTriggerRadius)) {
+        if (near(player, points.start, options.rewarpTriggerRadius)) {
             active = false;
             attempts = 0;
             nextWarpAt = 0L;
-            player.sendSystemMessage(Component.literal("§b[zmepe] §aBack at Rewarp Start; farming resumed."));
+            player.sendSystemMessage(Component.literal("§b[zmepe] §aBack at this macro's Rewarp Start; farming resumed."));
             onResume.run();
             return true;
         }
@@ -53,7 +59,7 @@ public final class FarmingRewarpController {
         if (now < nextWarpAt) return true;
         if (attempts >= MAX_ATTEMPTS) {
             failed = true;
-            player.sendSystemMessage(Component.literal("§b[zmepe] §cRewarp failed after 3 attempts. Macro paused; check your saved points."));
+            player.sendSystemMessage(Component.literal("§b[zmepe] §cRewarp failed after 3 attempts. Macro paused; check this macro's saved points."));
             return true;
         }
         if (mc.getConnection() == null) return true;
@@ -63,6 +69,14 @@ public final class FarmingRewarpController {
         nextWarpAt = now + RETRY_INTERVAL_MS;
         player.sendSystemMessage(Component.literal("§b[zmepe] §fWarping to Garden (attempt " + attempts + "/" + MAX_ATTEMPTS + ")."));
         return true;
+    }
+
+    private FarmingOptions.RewarpPoints points(FarmingOptions options) {
+        FarmingOptions.RewarpPoints configured = options.pointsFor(macroId);
+        // Preserve saved points from the first Java rewarp implementation during migration.
+        if (configured.start == null) configured.start = options.rewarpStart;
+        if (configured.end == null) configured.end = options.rewarpEnd;
+        return configured;
     }
 
     public boolean isFailed() {

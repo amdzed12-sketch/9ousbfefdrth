@@ -1,11 +1,20 @@
 package dev.zmepe.client.config;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 /** Persistent shared settings used by every farming macro. */
 public final class FarmingOptions {
     public boolean rewarpEnabled = true;
     public double rewarpTriggerRadius = 2.0;
+
+    /** Legacy shared points retained for migration/fallback from early Java builds. */
     public Point rewarpStart;
     public Point rewarpEnd;
+
+    /** V5 stores Start/End independently for each farming macro. */
+    public String selectedRewarpMacro = "sds_mushroom_macro";
+    public Map<String, RewarpPoints> macroRewarpPoints = new LinkedHashMap<>();
 
     public boolean useMousemat = false;
     public boolean useSprayonator = false;
@@ -17,6 +26,11 @@ public final class FarmingOptions {
     public int visitorLoadoutSlot = 1;
     public int pestSpawnSwapCooldown = 140;
 
+    public RewarpPoints pointsFor(String macroId) {
+        if (macroRewarpPoints == null) macroRewarpPoints = new LinkedHashMap<>();
+        return macroRewarpPoints.computeIfAbsent(macroId, ignored -> new RewarpPoints());
+    }
+
     public void sanitise() {
         rewarpTriggerRadius = clamp(rewarpTriggerRadius, 0.5, 5.0);
         farmingLoadoutSlot = clamp(farmingLoadoutSlot, 1, 12);
@@ -26,6 +40,16 @@ public final class FarmingOptions {
         pestSpawnSwapCooldown = clamp(pestSpawnSwapCooldown, 0, 300);
         if (!valid(rewarpStart)) rewarpStart = null;
         if (!valid(rewarpEnd)) rewarpEnd = null;
+        if (macroRewarpPoints == null) macroRewarpPoints = new LinkedHashMap<>();
+        macroRewarpPoints.entrySet().removeIf(entry -> entry.getKey() == null || entry.getValue() == null);
+        for (RewarpPoints points : macroRewarpPoints.values()) {
+            if (!valid(points.start)) points.start = null;
+            if (!valid(points.end)) points.end = null;
+        }
+        if (!"sds_mushroom_macro".equals(selectedRewarpMacro)
+                && !"vertical_crop_macro".equals(selectedRewarpMacro)) {
+            selectedRewarpMacro = "sds_mushroom_macro";
+        }
     }
 
     private static boolean valid(Point point) {
@@ -38,6 +62,11 @@ public final class FarmingOptions {
 
     private static double clamp(double value, double min, double max) {
         return Double.isFinite(value) ? Math.max(min, Math.min(max, value)) : min;
+    }
+
+    public static final class RewarpPoints {
+        public Point start;
+        public Point end;
     }
 
     public static final class Point {
