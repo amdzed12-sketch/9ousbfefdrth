@@ -5,16 +5,22 @@ import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.PositionMoveRotation;
 
 /** Local-only notices for state changes explicitly sent by the server. */
 public final class LocalEventAlerts {
     private static BooleanSupplier activeMacro = () -> false;
+    private static long lastTeleportAlarmAt;
+
+    private static final int MAX_PING_FOR_TELEPORT_ALARM_MS = 250;
+    private static final long MAX_CLIENT_QUEUE_DELAY_FOR_ALARM_NS = 750_000_000L;
+    private static final double TELEPORT_DISTANCE_BLOCKS = 4.5;
 
     private LocalEventAlerts() {}
 
-    /** Connects failsafe alerts to the live module registry. */
     public static void setActiveMacroSupplier(BooleanSupplier supplier) {
         activeMacro = supplier == null ? () -> false : supplier;
     }
@@ -23,22 +29,45 @@ public final class LocalEventAlerts {
         return activeMacro.getAsBoolean();
     }
 
-    public static void serverPosition(PositionMoveRotation target) {
+    public static void serverPosition(PositionMoveRotation target, long queueDelayNanos) {
         if (!shouldMonitor()) return;
-        LocalPlayer player = Minecraft.getInstance().player;
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
         if (player == null) return;
 
         double dx = target.position().x() - player.getX();
         double dy = target.position().y() - player.getY();
         double dz = target.position().z() - player.getZ();
-        if (dx * dx + dy * dy + dz * dz >= 9.0 && !holdingShovelOrSword(player)) {
-            send("Teleport/reposition detected.");
+        double distanceSquared = dx * dx + dy * dy + dz * dz;
+        if (distanceSquared >= TELEPORT_DISTANCE_BLOCKS * TELEPORT_DISTANCE_BLOCKS
+                && !holdingShovelOrSword(player)) {
+            send("Teleport/reposition detected (" + String.format(java.util.Locale.ROOT, "%.1f", Math.sqrt(distanceSquared))
+                    + " blocks).");
+            if (!isLikelyLag(queueDelayNanos)) {
+                playTeleportAlarm(player);
+            }
         }
 
         if (rotationChanged(player.getYRot(), target.yRot())
                 || rotationChanged(player.getXRot(), target.xRot())) {
             send("Server rotation detected.");
         }
+    }
+
+    private static boolean isLikelyLag(long queueDelayNanos) {
+        if (queueDelayNanos >= MAX_CLIENT_QUEUE_DELAY_FOR_ALARM_NS) return true;
+        // Do not trust tab-list latency: some proxy/server setups report a bogus 1 ms.
+        // This is measured from the actual vanilla keep-alive request/response round trip.
+        int measuredPing = ServerPingTracker.getPingMs();
+        return measuredPing >= 0 && measuredPing > MAX_PING_FOR_TELEPORT_ALARM_MS;
+    }
+
+    private static void playTeleportAlarm(LocalPlayer player) {
+        long now = System.currentTimeMillis();
+        if (now - lastTeleportAlarmAt < 2_000L) return;
+        lastTeleportAlarmAt = now;
+        Minecraft.getInstance().getSoundManager().play(
+                SimpleSoundInstance.forUI(SoundEvents.ELDER_GUARDIAN_CURSE, 0.75F));
     }
 
     public static void serverRotation(float yaw, boolean relativeYaw, float pitch, boolean relativePitch) {
@@ -90,6 +119,10 @@ public final class LocalEventAlerts {
         };
         if (message == null) return 0;
         send(message);
+        if (event.equals("teleport")) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player != null) playTeleportAlarm(mc.player);
+        }
         return 1;
     }
 }
