@@ -23,4 +23,4 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
       - name: Build and test
-        run: ./gradlew build --no-daemon
+        run: gradle build --no-daemon
