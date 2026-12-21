@@ -1,11 +1,13 @@
 package dev.zmepe.client.mixin;
 
 import dev.zmepe.client.client.LocalEventAlerts;
+import dev.zmepe.client.client.ServerPingTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerRotationPacket;
 import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
+import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
 import net.minecraft.world.entity.PositionMoveRotation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -39,5 +41,11 @@ abstract class ClientPacketListenerMixin {
     @Inject(method = "handleSetHeldSlot", at = @At("HEAD"))
     private void zmepe$onServerHotbar(ClientboundSetHeldSlotPacket packet, CallbackInfo ci) {
         Minecraft.getInstance().execute(() -> LocalEventAlerts.serverHotbar(packet.slot()));
+    }
+
+    @Inject(method = "handlePongResponse", at = @At("TAIL"))
+    private void zmepe$recordVanillaPing(ClientboundPongResponsePacket packet, CallbackInfo ci) {
+        // TAIL ensures vanilla's PingMeasurer has already appended this response.
+        ServerPingTracker.onPongResponse(packet);
     }
 }
