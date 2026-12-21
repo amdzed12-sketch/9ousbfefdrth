@@ -30,6 +30,9 @@ public class ZmepeclientClient implements ClientModInitializer {
 		HudStyle.init(config.hudStyle, () -> store.save(config));
 
 		ModuleManager modules = new ModuleManager(Zmepeclient.LOGGER);
+		LocalEventAlerts.setActiveMacroSupplier(() -> modules.all().stream().anyMatch(module ->
+			module.isEnabled() && (module.id().contains("macro")
+				|| module.name().toLowerCase(java.util.Locale.ROOT).contains("macro"))));
 
 		// Modules are registered here, one line per module, as they are built.
 		SdsStaircaseMushroomMacro sdsMushroom = new SdsStaircaseMushroomMacro();

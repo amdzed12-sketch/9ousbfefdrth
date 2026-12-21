@@ -1,5 +1,7 @@
 package dev.zmepe.client.client;
 
+import java.util.function.BooleanSupplier;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -8,9 +10,21 @@ import net.minecraft.world.entity.PositionMoveRotation;
 
 /** Local-only notices for state changes explicitly sent by the server. */
 public final class LocalEventAlerts {
+    private static BooleanSupplier activeMacro = () -> false;
+
     private LocalEventAlerts() {}
 
+    /** Connects failsafe alerts to the live module registry. */
+    public static void setActiveMacroSupplier(BooleanSupplier supplier) {
+        activeMacro = supplier == null ? () -> false : supplier;
+    }
+
+    private static boolean shouldMonitor() {
+        return activeMacro.getAsBoolean();
+    }
+
     public static void serverPosition(PositionMoveRotation target) {
+        if (!shouldMonitor()) return;
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
 
@@ -28,6 +42,7 @@ public final class LocalEventAlerts {
     }
 
     public static void serverRotation(float yaw, boolean relativeYaw, float pitch, boolean relativePitch) {
+        if (!shouldMonitor()) return;
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
         float targetYaw = relativeYaw ? player.getYRot() + yaw : yaw;
@@ -39,6 +54,7 @@ public final class LocalEventAlerts {
     }
 
     public static void serverHotbar(int slot) {
+        if (!shouldMonitor()) return;
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null && slot != player.getInventory().getSelectedSlot()) {
             send("Server changed your selected hotbar slot to " + (slot + 1) + ".");
