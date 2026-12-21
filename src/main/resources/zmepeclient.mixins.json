@@ -3,7 +3,9 @@
   "package": "dev.zmepe.client.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "ClientPacketListenerMixin"
+    "ClientPacketListenerMixin",
+    "ClientboundKeepAlivePacketMixin",
+    "ConnectionPingMixin"
   ],
   "injectors": {
     "defaultRequire": 1
