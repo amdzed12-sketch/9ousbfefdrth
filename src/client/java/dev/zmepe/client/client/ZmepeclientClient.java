@@ -8,6 +8,7 @@ import dev.zmepe.client.config.ConfigStore;
 import dev.zmepe.client.config.ZmepeConfig;
 import dev.zmepe.client.farming.FarmingServices;
 import dev.zmepe.client.farming.SdsStaircaseMushroomMacro;
+import dev.zmepe.client.farming.VerticalCropMacro;
 import dev.zmepe.client.other.AutoFusionRepeat;
 import dev.zmepe.client.rift.AgaricusCapTriggerbot;
 import dev.zmepe.client.visuals.PestEsp;
@@ -40,6 +41,8 @@ public class ZmepeclientClient implements ClientModInitializer {
 
         SdsStaircaseMushroomMacro sdsMushroom = new SdsStaircaseMushroomMacro();
         modules.register(sdsMushroom);
+        VerticalCropMacro verticalCrop = new VerticalCropMacro();
+        modules.register(verticalCrop);
         AutoFusionRepeat autoFusionRepeat = new AutoFusionRepeat();
         modules.register(autoFusionRepeat);
         AgaricusCapTriggerbot agaricusCapTriggerbot = new AgaricusCapTriggerbot();
@@ -73,12 +76,15 @@ public class ZmepeclientClient implements ClientModInitializer {
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Zmepeclient.id("hud"), (graphics, deltaTracker) -> {
             Minecraft minecraft = Minecraft.getInstance();
             if (minecraft.player == null) return;
-            hud.render(graphics, minecraft.font,
-                    minecraft.getWindow().getGuiScaledWidth(), minecraft.getWindow().getGuiScaledHeight());
+            int scaledWidth = minecraft.getWindow().getGuiScaledWidth();
+            int scaledHeight = minecraft.getWindow().getGuiScaledHeight();
+            hud.render(graphics, minecraft.font, scaledWidth, scaledHeight);
+            pestEsp.renderHud(graphics, scaledWidth, scaledHeight);
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(stats::sample);
         ClientTickEvents.END_CLIENT_TICK.register(sdsMushroom::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(verticalCrop::tick);
         ClientTickEvents.END_CLIENT_TICK.register(autoFusionRepeat::tick);
         ClientTickEvents.END_CLIENT_TICK.register(agaricusCapTriggerbot::tick);
         ClientTickEvents.END_CLIENT_TICK.register(pestEsp::tick);
