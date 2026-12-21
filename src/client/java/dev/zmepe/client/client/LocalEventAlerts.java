@@ -1,6 +1,5 @@
 package dev.zmepe.client.client;
 
-import java.util.Locale;
 import java.util.function.BooleanSupplier;
 
 import net.minecraft.client.Minecraft;
