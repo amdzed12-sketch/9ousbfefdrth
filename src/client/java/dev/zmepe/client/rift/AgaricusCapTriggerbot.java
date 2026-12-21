@@ -47,7 +47,7 @@ public final class AgaricusCapTriggerbot extends ZmepeModule {
         if (connection == null) return false;
         for (PlayerInfo info : connection.getOnlinePlayers()) {
             String line = info.getTabListDisplayName() == null
-                    ? info.getProfile().getName()
+                    ? info.getProfile().name()
                     : info.getTabListDisplayName().getString();
             int marker = line.indexOf("Area:");
             if (marker >= 0) {
