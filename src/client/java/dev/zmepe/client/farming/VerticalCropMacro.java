@@ -15,7 +15,7 @@ public final class VerticalCropMacro extends ZmepeModule implements MacroModule 
     private static final int MIN_LANE_DELAY_TICKS = 2;
     private static final int MAX_LANE_DELAY_TICKS = 6;
 
-    private final FarmingLoadoutHandler loadouts = new FarmingLoadoutHandler();
+    private final FarmingAutomationController automation = new FarmingAutomationController();
     private final FarmingRewarpController rewarp = new FarmingRewarpController("vertical_crop_macro");
     private State state = State.LEFT;
     private int ignoreTicks;
@@ -41,7 +41,7 @@ public final class VerticalCropMacro extends ZmepeModule implements MacroModule 
         activelyRunning = false;
         rewarp.reset();
         rewarp.validateBeforeStart();
-        loadouts.reset();
+        automation.reset();
 
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
@@ -57,10 +57,7 @@ public final class VerticalCropMacro extends ZmepeModule implements MacroModule 
         requiredStationaryTicks = randomLaneDelay();
 
         targetYaw = snapYaw(player.getYRot());
-        player.setYRot(targetYaw);
-        player.setYHeadRot(targetYaw);
-        player.setYBodyRot(targetYaw);
-        player.setXRot(0.0f);
+        automation.rotateTo(mc, player, targetYaw, 0.0f);
         releaseMovement(mc);
     }
 
@@ -68,7 +65,7 @@ public final class VerticalCropMacro extends ZmepeModule implements MacroModule 
     protected void onDisable() {
         activelyRunning = false;
         rewarp.reset();
-        loadouts.reset();
+        automation.reset();
         releaseMovement(Minecraft.getInstance());
     }
 
@@ -77,6 +74,11 @@ public final class VerticalCropMacro extends ZmepeModule implements MacroModule 
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null) {
             activelyRunning = false;
+            releaseMovement(mc);
+            return;
+        }
+        if (automation.tick(mc, player)) {
+            activelyRunning = true;
             releaseMovement(mc);
             return;
         }
@@ -100,8 +102,12 @@ public final class VerticalCropMacro extends ZmepeModule implements MacroModule 
             return;
         }
 
-        int slot = FarmingLoadoutHandler.activeFarmingSlot(mc, FarmingServices.options().pestSpawnSwapCooldown);
-        if (!loadouts.select(mc, slot)) {
+        if (!automation.selectFarmingLoadout(mc)) {
+            releaseMovement(mc);
+            return;
+        }
+
+        if (automation.trySprayonator(mc, player)) {
             releaseMovement(mc);
             return;
         }

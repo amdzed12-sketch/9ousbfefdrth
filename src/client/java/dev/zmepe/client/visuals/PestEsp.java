@@ -8,7 +8,6 @@ import dev.zmepe.client.module.ModuleCategory;
 import dev.zmepe.client.module.ZmepeModule;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -34,7 +33,7 @@ public final class PestEsp extends ZmepeModule {
     }
 
     public void tick(Minecraft mc) {
-        if (!isEnabled() || mc.player == null || mc.level == null || !isInGarden(mc)) {
+        if (!isEnabled() || mc.player == null || mc.level == null || Boolean.FALSE.equals(gardenState(mc))) {
             restoreAll();
             return;
         }
@@ -76,7 +75,7 @@ public final class PestEsp extends ZmepeModule {
     public void renderHud(GuiGraphicsExtractor graphics, int screenWidth, int screenHeight) {
         if (!isEnabled() || tracked.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || !isInGarden(mc)) return;
+        if (mc.player == null || mc.level == null) return;
 
         var eye = mc.player.getEyePosition();
         double yaw = Math.toRadians(mc.player.getYRot());
@@ -135,17 +134,16 @@ public final class PestEsp extends ZmepeModule {
         return name.contains("Silverfish") || name.contains("Bat");
     }
 
-    private static boolean isInGarden(Minecraft mc) {
-        var connection = mc.getConnection();
-        if (connection == null) return false;
-        for (PlayerInfo info : connection.getOnlinePlayers()) {
-            String line = info.getTabListDisplayName() == null
-                    ? info.getProfile().name()
-                    : info.getTabListDisplayName().getString();
-            int marker = line.indexOf("Area:");
-            if (marker >= 0) return stripFormatting(line.substring(marker + "Area:".length())).trim().equals("Garden");
+    /** null means no Area line is available yet; don't erase tracked pests in that case. */
+    private static Boolean gardenState(Minecraft mc) {
+        var connection=mc.getConnection();
+        if(connection==null)return null;
+        for(var info:connection.getOnlinePlayers()){
+            String line=info.getTabListDisplayName()==null?info.getProfile().name():info.getTabListDisplayName().getString();
+            int marker=line.indexOf("Area:");
+            if(marker>=0)return stripFormatting(line.substring(marker+5)).trim().equals("Garden");
         }
-        return false;
+        return null;
     }
 
     private static String stripFormatting(String value) {
