@@ -16,6 +16,7 @@ public final class LocalEventAlerts {
     private static long lastTeleportAlarmAt;
 
     private static final int MAX_PING_FOR_TELEPORT_ALARM_MS = 250;
+    private static final float MIN_TPS_FOR_TELEPORT_ALARM = 15.0f;
     private static final long MAX_CLIENT_QUEUE_DELAY_FOR_ALARM_NS = 750_000_000L;
     private static final double TELEPORT_DISTANCE_BLOCKS = 4.5;
 
@@ -56,10 +57,9 @@ public final class LocalEventAlerts {
 
     private static boolean isLikelyLag(long queueDelayNanos) {
         if (queueDelayNanos >= MAX_CLIENT_QUEUE_DELAY_FOR_ALARM_NS) return true;
-        // Do not trust tab-list latency: some proxy/server setups report a bogus 1 ms.
-        // This is measured from the actual vanilla keep-alive request/response round trip.
         int measuredPing = ServerPingTracker.getPingMs();
-        return measuredPing >= 0 && measuredPing > MAX_PING_FOR_TELEPORT_ALARM_MS;
+        return measuredPing > MAX_PING_FOR_TELEPORT_ALARM_MS
+                || ServerPingTracker.getAverageTps() < MIN_TPS_FOR_TELEPORT_ALARM;
     }
 
     private static void playTeleportAlarm(LocalPlayer player) {

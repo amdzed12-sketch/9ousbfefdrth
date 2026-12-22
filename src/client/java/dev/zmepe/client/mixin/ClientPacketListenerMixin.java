@@ -3,15 +3,18 @@ package dev.zmepe.client.mixin;
 import dev.zmepe.client.client.LocalEventAlerts;
 import dev.zmepe.client.client.ServerPingTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.DebugScreenOverlay;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerRotationPacket;
 import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
 import net.minecraft.world.entity.PositionMoveRotation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPacketListener.class)
@@ -43,9 +46,21 @@ abstract class ClientPacketListenerMixin {
         Minecraft.getInstance().execute(() -> LocalEventAlerts.serverHotbar(packet.slot()));
     }
 
+    @Inject(method = "handleSetTime", at = @At("HEAD"))
+    private void zmepe$recordServerTick(ClientboundSetTimePacket packet, CallbackInfo ci) {
+        ServerPingTracker.onServerTimeUpdate(packet);
+    }
+
     @Inject(method = "handlePongResponse", at = @At("TAIL"))
     private void zmepe$recordVanillaPing(ClientboundPongResponsePacket packet, CallbackInfo ci) {
-        // TAIL ensures vanilla's PingMeasurer has already appended this response.
         ServerPingTracker.onPongResponse(packet);
+    }
+
+    // Odin does this so Minecraft keeps sending ping probes even when F3 network charts are hidden.
+    @Redirect(method = "tick",
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/components/DebugScreenOverlay;showNetworkCharts()Z"))
+    private boolean zmepe$alwaysMeasurePing(DebugScreenOverlay overlay) {
+        return true;
     }
 }
