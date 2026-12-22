@@ -141,7 +141,11 @@ public final class PestEsp extends ZmepeModule {
         for(var info:connection.getOnlinePlayers()){
             String line=info.getTabListDisplayName()==null?info.getProfile().name():info.getTabListDisplayName().getString();
             int marker=line.indexOf("Area:");
-            if(marker>=0)return stripFormatting(line.substring(marker+5)).trim().equals("Garden");
+            if (marker >= 0) {
+                String area = stripFormatting(line.substring(marker + 5)).trim();
+                // Hypixel tab list reports this as "The Garden", not just "Garden".
+                return area.equalsIgnoreCase("Garden") || area.equalsIgnoreCase("The Garden");
+            }
         }
         return null;
     }
